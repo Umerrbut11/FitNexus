@@ -1,0 +1,41 @@
+# --- Environment / secrets ---------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Python -------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# --- Django -------------------------------------------------------------
+staticfiles/
+media/*
+!media/.gitkeep
+logs/*
+!logs/.gitkeep
+db.sqlite3
+*.log
+
+# --- IDE ------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+
+# --- OS ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+
+# --- Docker -------------------------------------------------------------
+docker-compose.override.yml

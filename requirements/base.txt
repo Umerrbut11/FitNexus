@@ -1,0 +1,37 @@
+# --- Core framework ---------------------------------------------------------
+# Django 5.2 is the current LTS (security updates through ~2028) and the
+# first LTS series to support Python 3.13. Django 5.0 (previously pinned)
+# only supports Python 3.10-3.12 — this was the real root cause of the
+# Windows/Python 3.13 install failure, not just the psycopg pin below.
+Django==5.2.16
+# DRF 3.16 is the first series to explicitly declare full support for
+# Django 5.1/5.2 LTS and Python 3.13 (see the 3.16 release announcement).
+djangorestframework==3.16.1
+django-environ==0.12.0
+
+# --- Auth ---------------------------------------------------------------
+djangorestframework-simplejwt==5.5.1
+
+# --- API schema / docs (OpenAPI 3) -------------------------------------
+drf-spectacular==0.28.0
+
+# --- Database -------------------------------------------------------------
+# 3.2.2 was the first psycopg-binary release with cp313 wheels; 3.3.4 is
+# the current stable release and has been verified to ship cp313 wheels
+# for win_amd64, manylinux (Docker), and macOS arm64.
+psycopg[binary]==3.3.4
+
+# --- CORS -------------------------------------------------------------------
+django-cors-headers==4.6.0
+
+# --- Async / background jobs -------------------------------------------------
+# Celery 5.6 is the first stable series with official Python 3.13 support
+# (5.5 added initial/beta support; 5.6 made it official). Its bundled
+# Kombu transport pins redis!=4.5.5,!=5.0.2,<6.5,>=4.5.2 — redis-py below
+# is pinned inside that range deliberately, not just "latest".
+celery==5.6.3
+redis==6.4.0
+django-celery-beat==2.8.0
+
+# --- Server -------------------------------------------------------------
+gunicorn==23.0.0

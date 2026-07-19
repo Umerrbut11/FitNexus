@@ -1,0 +1,10 @@
+/*
+  Project-wide custom styles layered on top of Bootstrap 5.
+  Keep this file thin — prefer Bootstrap utility classes in templates.
+  App-specific styles are added as each phase's UI work lands
+  (Phase 18: UI Polish), not before.
+*/
+
+body {
+    background-color: #f8f9fa;
+}

@@ -1,0 +1,25 @@
+from .base import *  # noqa: F401,F403
+from .base import env
+
+DEBUG = True
+
+ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "0.0.0.0"])
+
+# Browsable API is a local dev convenience only — staging/production
+# stay JSON-only (smaller surface area, no HTML UI over the API).
+REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = [  # noqa: F405
+    "rest_framework.renderers.JSONRenderer",
+    "rest_framework.renderers.BrowsableAPIRenderer",
+]
+
+# Wide-open CORS is acceptable in local dev only — never in staging/production.
+CORS_ALLOW_ALL_ORIGINS = True
+
+# Emails print to console instead of sending in local dev.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# django-debug-toolbar style verbosity without adding the dependency yet;
+# console logging is bumped to DEBUG for local iteration.
+LOGGING["loggers"]["apps"]["level"] = "DEBUG"  # noqa: F405
+
+INTERNAL_IPS = ["127.0.0.1"]
