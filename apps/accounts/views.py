@@ -17,6 +17,10 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+
+from apps.accounts.serializers import RegistrationSerializer
 
 
 class LoginView(TokenObtainPairView):
@@ -29,3 +33,26 @@ class RefreshView(TokenRefreshView):
 
 class LogoutView(TokenBlacklistView):
     throttle_scope = "auth"
+
+
+class RegistrationView(generics.CreateAPIView):
+    """Create a new user account without exposing password data."""
+
+    serializer_class = RegistrationSerializer
+    permission_classes = (permissions.AllowAny,)
+    throttle_scope = "auth"
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(
+            {
+                "id": user.pk,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "role": user.role,
+            },
+            status=status.HTTP_201_CREATED,
+        )

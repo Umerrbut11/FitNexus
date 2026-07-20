@@ -12,23 +12,26 @@ Resolution order:
   2. `X-Tenant-ID` header — used by API/mobile clients, validated
      against the authenticated user's active gym memberships.
 
-Full tenant-model wiring (Gym lookup, membership validation) is
-implemented in Phase 5 (Multi-Tenant Foundation) once the `tenants`
-and `accounts` models exist. This file establishes the middleware
-contract and request lifecycle now so later phases only fill in
-lookups, not restructure the request pipeline.
+Tenant context is resolved here only. JWT authentication and tenant
+membership authorization deliberately remain in DRF's authentication
+and permission layers.
 """
 
-from django.http import HttpRequest, HttpResponse
+import ipaddress
+import uuid
+
+from django.core.exceptions import PermissionDenied, SuspiciousOperation
+from django.http import Http404, HttpRequest, HttpResponse
+
+from apps.tenants.models import Gym
 
 
 class TenantMiddleware:
     """
     Resolves `request.tenant` once per request.
 
-    Placed after AuthenticationMiddleware in the middleware stack so
-    that, when resolving via `X-Tenant-ID`, `request.user` is already
-    available for membership validation.
+    Resolves tenant context without authenticating or authorizing the
+    requesting user.
     """
 
     def __init__(self, get_response):
@@ -56,8 +59,54 @@ class TenantMiddleware:
 
         Returns `None` for now — deliberately inert until Phase 5.
         """
-        return None
+        subdomain = self._get_subdomain(request)
+        subdomain_tenant = self._get_gym_by_slug(subdomain) if subdomain else None
 
+        tenant_id = request.headers.get("X-Tenant-ID")
+        header_tenant = self._get_gym_by_id(tenant_id) if tenant_id else None
+
+        if subdomain_tenant and header_tenant and subdomain_tenant.pk != header_tenant.pk:
+            raise SuspiciousOperation("X-Tenant-ID conflicts with the tenant subdomain.")
+
+        tenant = subdomain_tenant or header_tenant
+        if tenant is not None and not tenant.is_active:
+            raise PermissionDenied("This tenant is inactive.")
+        return tenant
+
+
+    @staticmethod
+    def _get_subdomain(request: HttpRequest) -> str | None:
+        hostname = request.get_host().split(":", 1)[0].rstrip(".").lower()
+        try:
+            ipaddress.ip_address(hostname)
+        except ValueError:
+            pass
+        else:
+            return None
+
+        labels = hostname.split(".")
+        if len(labels) < 2:
+            return None
+        return labels[0]
+
+    @staticmethod
+    def _get_gym_by_slug(slug: str) -> Gym:
+        try:
+            return Gym.objects.get(slug=slug)
+        except Gym.DoesNotExist as exc:
+            raise Http404("Tenant not found.") from exc
+
+    @staticmethod
+    def _get_gym_by_id(tenant_id: str) -> Gym:
+        try:
+            tenant_uuid = uuid.UUID(tenant_id)
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise SuspiciousOperation("X-Tenant-ID must be a valid UUID.") from exc
+
+        try:
+            return Gym.objects.get(pk=tenant_uuid)
+        except Gym.DoesNotExist as exc:
+            raise Http404("Tenant not found.") from exc
 
 def get_current_tenant(request: HttpRequest):
     """

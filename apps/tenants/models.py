@@ -13,7 +13,8 @@ person's role is per-tenant, not a flat field on User or Gym.
 """
 
 from django.core.validators import RegexValidator
-from django.db import models
+from django.conf import settings
+from django.db import models, transaction
 
 from apps.core.models import TimeStampedModel, UUIDPrimaryKeyModel
 
@@ -103,3 +104,65 @@ class Gym(UUIDPrimaryKeyModel, TimeStampedModel):
 
     def __str__(self) -> str:
         return self.name
+
+
+class GymOrganization(UUIDPrimaryKeyModel, TimeStampedModel):
+    """Experimental model retained for migration research; Gym is canonical.
+
+    Do not use this model for new tenant-scoped business data, permissions,
+    or public APIs. The established tenant root is Gym with
+    accounts.GymMembership.
+    """
+
+    name = models.CharField(max_length=150)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="owned_organizations",
+    )
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name = "gym organization"
+        verbose_name_plural = "gym organizations"
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class TenantMembership(models.Model):
+    """Experimental organization membership retained for migration research.
+
+    This is not the authorization source of truth. New code must use
+    accounts.GymMembership against the canonical Gym tenant system.
+    """
+
+    class Role(models.TextChoices):
+        OWNER = "OWNER", "Owner"
+        TRAINER = "TRAINER", "Trainer"
+        MEMBER = "MEMBER", "Member"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="tenant_memberships",
+    )
+    organization = models.ForeignKey(
+        GymOrganization,
+        on_delete=models.CASCADE,
+        related_name="memberships",
+    )
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "organization"),
+                name="unique_tenant_membership_per_user_organization",
+            )
+        ]
+        ordering = ("organization__name", "user__email")
+
+    def __str__(self) -> str:
+        return f"{self.user} - {self.organization} ({self.role})"

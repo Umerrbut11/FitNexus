@@ -42,6 +42,13 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
 
+    class Role(models.TextChoices):
+        OWNER = "OWNER", "Owner"
+        TRAINER = "TRAINER", "Trainer"
+        MEMBER = "MEMBER", "Member"
+
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
 
