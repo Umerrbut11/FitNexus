@@ -67,7 +67,7 @@ api_v1_patterns = [
     # Future apps will be added here:
     #
     # path("tenants/", include("apps.tenants.urls")),
-    # path("memberships/", include("apps.memberships.urls")),
+    path("memberships/", include("apps.memberships.urls")),
     # path("classes/", include("apps.classes.urls")),
 ]
 

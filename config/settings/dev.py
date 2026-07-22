@@ -2,8 +2,15 @@ from .base import *  # noqa: F401,F403
 from .base import env
 
 DEBUG = True
-
-ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "0.0.0.0"])
+ALLOWED_HOSTS = env.list(
+    "DJANGO_ALLOWED_HOSTS",
+    default=[
+        "localhost",
+        "127.0.0.1",
+        "testserver",
+        ".fitnexus.com",
+    ],
+)
 
 # Browsable API is a local dev convenience only — staging/production
 # stay JSON-only (smaller surface area, no HTML UI over the API).
