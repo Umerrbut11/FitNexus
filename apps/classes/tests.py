@@ -109,6 +109,20 @@ class ClassesAPITests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_unauthenticated_user_cannot_create_class_type(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.post(
+            "/api/v1/classes/types/",
+            {
+                "name": "Spin",
+                "default_duration_minutes": 45,
+                "default_capacity": 18,
+            },
+            format="json",
+            **self.tenant_headers,
+        )
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
     def test_class_session_rejects_cross_tenant_references(self):
         local_class_type = ClassType.objects.create(
             gym=self.gym,
@@ -194,3 +208,31 @@ class ClassesAPITests(APITestCase):
         list_response = self.client.get("/api/v1/classes/sessions/", **self.tenant_headers)
         self.assertEqual(list_response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(list_response.data["results"]), 1)
+
+    def test_class_session_end_time_must_be_after_start_time(self):
+        class_type = ClassType.objects.create(
+            gym=self.gym,
+            name="Mobility",
+            default_duration_minutes=30,
+            default_capacity=10,
+        )
+
+        response = self.client.post(
+            "/api/v1/classes/sessions/",
+            {
+                "class_type": str(class_type.pk),
+                "instructor": self.staff_user.pk,
+                "date": "2026-08-20",
+                "start_time": "10:00:00",
+                "end_time": "09:30:00",
+                "capacity": 10,
+                "status": ClassSession.Status.SCHEDULED,
+                "location": "Studio 2",
+                "notes": "",
+            },
+            format="json",
+            **self.tenant_headers,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("end_time", response.data)

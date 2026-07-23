@@ -1,4 +1,4 @@
-from rest_framework import viewsets
+from rest_framework import permissions, viewsets
 
 from apps.accounts.permissions import HasGymRole
 from apps.classes.models import ClassSchedule, ClassSession, ClassType
@@ -8,6 +8,7 @@ from apps.core.permissions import IsTenantScoped
 
 class TenantScopedModelViewSet(viewsets.ModelViewSet):
     permission_classes = [
+        permissions.IsAuthenticated,
         IsTenantScoped,
         HasGymRole("owner", "manager", "trainer", "front_desk"),
     ]
