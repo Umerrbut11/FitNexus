@@ -12,10 +12,9 @@ class ClassesAPITests(APITestCase):
         self.gym = Gym.objects.create(name="Ironclad", slug="ironclad", email="ironclad@example.com")
         self.other_gym = Gym.objects.create(name="Other", slug="other", email="other@example.com")
 
-        self.staff_user = User.objects.create_user(
+        self.staff_user = User.objects.create(
             username="staff@example.com",
             email="staff@example.com",
-            ******,
         )
         GymMembership.objects.create(
             gym=self.gym,
@@ -85,10 +84,9 @@ class ClassesAPITests(APITestCase):
         self.assertEqual(response.data["results"][0]["name"], "Pilates")
 
     def test_member_role_cannot_create_class_type(self):
-        member_user = User.objects.create_user(
+        member_user = User.objects.create(
             username="member@example.com",
             email="member@example.com",
-            ******,
         )
         GymMembership.objects.create(
             gym=self.gym,
