@@ -51,7 +51,6 @@ api_v1_patterns = [
         SpectacularAPIView.as_view(),
         name="schema",
     ),
-
     path(
         "docs/",
         SpectacularSwaggerView.as_view(url_name="v1:schema"),
@@ -64,11 +63,20 @@ api_v1_patterns = [
         include("apps.accounts.urls"),
     ),
 
-    # Future apps will be added here:
-    #
+    # Memberships API
+    path(
+        "memberships/",
+        include("apps.memberships.urls"),
+    ),
+
+    # Classes API
+    path(
+        "classes/",
+        include("apps.classes.urls"),
+    ),
+
+    # Future apps
     # path("tenants/", include("apps.tenants.urls")),
-    path("memberships/", include("apps.memberships.urls")),
-    # path("classes/", include("apps.classes.urls")),
 ]
 
 
