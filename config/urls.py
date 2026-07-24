@@ -74,7 +74,10 @@ api_v1_patterns = [
         "classes/",
         include("apps.classes.urls"),
     ),
-
+    path(
+        "attendance/",
+        include("apps.attendance.urls"),
+    ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),
 ]
