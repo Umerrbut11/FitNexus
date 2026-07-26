@@ -74,9 +74,21 @@ api_v1_patterns = [
         "classes/",
         include("apps.classes.urls"),
     ),
+
+    # Attendance API
     path(
         "attendance/",
         include("apps.attendance.urls"),
+    ),
+
+    # Trainers API
+    # Uses an empty prefix because apps.trainers.urls already registers
+    # its own top-level paths (trainers/, certifications/,
+    # trainer-availability/) on its router — prefixing with "trainers/"
+    # here would double-nest them (e.g. /api/v1/trainers/trainers/).
+    path(
+        "",
+        include("apps.trainers.urls"),
     ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),

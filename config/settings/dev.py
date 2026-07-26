@@ -30,3 +30,17 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 LOGGING["loggers"]["apps"]["level"] = "DEBUG"  # noqa: F405
 
 INTERNAL_IPS = ["127.0.0.1"]
+# ---------------------------------------------------------------------------
+# Local development: do not require Redis
+# ---------------------------------------------------------------------------
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "fitnexus-dev",
+    }
+}
+
+# Execute Celery tasks locally instead of requiring a broker.
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True

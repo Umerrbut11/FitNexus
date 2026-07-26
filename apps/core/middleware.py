@@ -44,20 +44,26 @@ class TenantMiddleware:
 
     def _resolve_tenant(self, request: HttpRequest):
         """
-        Placeholder resolution contract for Phase 2.
+        Resolves the active Gym (tenant) for this request.
 
-        Real implementation (Phase 5) will:
-          - Parse the subdomain from `request.get_host()`.
-          - Look up `Gym.objects.get(slug=subdomain)`.
-          - Fall back to the `X-Tenant-ID` header for API clients.
-          - Validate the resolved gym against `request.user`'s active
-            `GymMembership` records when authenticated.
-          - Set the PostgreSQL session variable consumed by Row-Level
-            Security policies (`SET LOCAL app.current_gym_id = ...`).
-          - Raise a clear 404/400 on an unresolved or unauthorized
-            tenant rather than silently defaulting to `None`.
+        Resolution order:
+          1. Subdomain, parsed from `request.get_host()` and looked up
+             via `Gym.objects.get(slug=subdomain)`.
+          2. The `X-Tenant-ID` header, for API/mobile clients without
+             a meaningful subdomain.
 
-        Returns `None` for now — deliberately inert until Phase 5.
+        If both are present and disagree, raises `SuspiciousOperation`
+        rather than silently preferring one. Raises `Http404` if
+        either identifies a gym that doesn't exist, and
+        `PermissionDenied` if the resolved gym is inactive. Returns
+        `None` when neither signal is present — callers (permissions,
+        views) are responsible for rejecting an unresolved tenant
+        where one is required.
+
+        Row-Level Security enforcement and per-user membership
+        validation against the resolved gym are handled downstream in
+        DRF's authentication/permission layers, not here — this
+        method only answers "which gym is this request for".
         """
         subdomain = self._get_subdomain(request)
         subdomain_tenant = self._get_gym_by_slug(subdomain) if subdomain else None

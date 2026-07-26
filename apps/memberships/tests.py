@@ -131,7 +131,7 @@ class MembershipsAPITestCase(APITestCase):
             start_date=date.today(), end_date=date.today() + timedelta(days=30),
         )
         self._auth(self.owner)
-        resp = self.client.get("/api/v1/memberships/")
+        resp = self.client.get("/api/v1/memberships/members/")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.data["results"]), 2)
 
@@ -145,7 +145,7 @@ class MembershipsAPITestCase(APITestCase):
             start_date=date.today(), end_date=date.today() + timedelta(days=30),
         )
         self._auth(self.member)
-        resp = self.client.get("/api/v1/memberships/")
+        resp = self.client.get("/api/v1/memberships/members/")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.data["results"]), 1)
         self.assertEqual(resp.data["results"][0]["id"], str(own.id))
@@ -156,7 +156,7 @@ class MembershipsAPITestCase(APITestCase):
             start_date=date.today(), end_date=date.today() + timedelta(days=30),
         )
         self._auth(self.member)
-        resp = self.client.get(f"/api/v1/memberships/{other.id}/")
+        resp = self.client.get(f"/api/v1/memberships/members/{other.id}/")
         self.assertEqual(resp.status_code, 404)  # queryset-scoped out, not merely permission-denied
 
     def test_member_can_retrieve_own_membership(self):
@@ -165,7 +165,7 @@ class MembershipsAPITestCase(APITestCase):
             start_date=date.today(), end_date=date.today() + timedelta(days=30),
         )
         self._auth(self.member)
-        resp = self.client.get(f"/api/v1/memberships/{own.id}/")
+        resp = self.client.get(f"/api/v1/memberships/members/{own.id}/")
         self.assertEqual(resp.status_code, 200)
 
     # --- Membership: write access (staff only, not self-service) --------------
@@ -173,7 +173,7 @@ class MembershipsAPITestCase(APITestCase):
     def test_front_desk_can_create_membership(self):
         self._auth(self.front_desk)
         resp = self.client.post(
-            "/api/v1/memberships/",
+            "/api/v1/memberships/members/",
             {
                 "user": str(self.member.id),
                 "plan": str(self.plan.id),
@@ -189,7 +189,7 @@ class MembershipsAPITestCase(APITestCase):
     def test_member_cannot_create_own_membership(self):
         self._auth(self.member)
         resp = self.client.post(
-            "/api/v1/memberships/",
+            "/api/v1/memberships/members/",
             {
                 "user": str(self.member.id),
                 "plan": str(self.plan.id),
@@ -205,7 +205,7 @@ class MembershipsAPITestCase(APITestCase):
     def test_cross_tenant_plan_assignment_returns_400_not_500(self):
         self._auth(self.owner)
         resp = self.client.post(
-            "/api/v1/memberships/",
+            "/api/v1/memberships/members/",
             {
                 "user": str(self.member.id),
                 "plan": str(self.other_gym_plan.id),  # belongs to a DIFFERENT gym
@@ -226,7 +226,7 @@ class MembershipsAPITestCase(APITestCase):
         )
         self.client.force_authenticate(user=self.other_gym_owner)
         self.client.credentials(HTTP_HOST="rival.fitnexus.com")
-        resp = self.client.get("/api/v1/memberships/")
+        resp = self.client.get("/api/v1/memberships/members/")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.data["results"]), 0)
 
@@ -240,5 +240,5 @@ class MembershipsAPITestCase(APITestCase):
         # IsResourceOwner denies too (they're not membership.user) -> 404 (queryset-scoped)
         self.client.force_authenticate(user=self.other_gym_owner)
         self.client.credentials(HTTP_HOST="ironclad.fitnexus.com")
-        resp = self.client.get(f"/api/v1/memberships/{membership.id}/")
+        resp = self.client.get(f"/api/v1/memberships/members/{membership.id}/")
         self.assertEqual(resp.status_code, 404)
