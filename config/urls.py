@@ -98,6 +98,14 @@ api_v1_patterns = [
         "",
         include("apps.bookings.urls"),
     ),
+
+    # Workouts API
+    # Empty prefix, same reasoning as Trainers/Bookings above: apps.workouts.urls
+    # already registers its own top-level paths on its router.
+    path(
+        "",
+        include("apps.workouts.urls"),
+    ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),
 ]
