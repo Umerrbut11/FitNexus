@@ -106,6 +106,15 @@ api_v1_patterns = [
         "",
         include("apps.workouts.urls"),
     ),
+
+    # Analytics API
+    # Empty prefix; apps.analytics.urls already declares full paths
+    # (analytics/memberships/, analytics/revenue/, etc.) directly,
+    # since it uses plain path() entries rather than a router.
+    path(
+        "",
+        include("apps.analytics.urls"),
+    ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),
 ]
