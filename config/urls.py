@@ -115,6 +115,13 @@ api_v1_patterns = [
         "",
         include("apps.analytics.urls"),
     ),
+
+    # Reports API
+    # Empty prefix, same reasoning as every prior addition above.
+    path(
+        "",
+        include("apps.reports.urls"),
+    ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),
 ]

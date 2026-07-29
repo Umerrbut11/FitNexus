@@ -17,9 +17,12 @@ because it doesn't exist until a future generation service completes
 successfully.
 
 Report types are limited to what existing apps can actually supply
-data for (memberships/payments for REVENUE and MEMBERSHIP_SUMMARY,
-attendance for ATTENDANCE) — no speculative categories invented ahead
-of the schema that would back them.
+data for — each ReportType maps directly to an existing
+apps.analytics.services function (memberships/payments for REVENUE and
+MEMBERSHIP_SUMMARY, attendance for ATTENDANCE, classes for CLASSES,
+trainers for TRAINERS, bookings for BOOKINGS, workouts for WORKOUTS)
+— no speculative categories invented ahead of the schema that would
+back them.
 """
 
 from django.conf import settings
@@ -39,6 +42,10 @@ class GeneratedReport(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         REVENUE = "revenue", "Revenue"
         ATTENDANCE = "attendance", "Attendance"
         MEMBERSHIP_SUMMARY = "membership_summary", "Membership Summary"
+        CLASSES = "classes", "Classes"
+        TRAINERS = "trainers", "Trainers"
+        BOOKINGS = "bookings", "Bookings"
+        WORKOUTS = "workouts", "Workouts"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
