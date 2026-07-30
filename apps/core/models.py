@@ -32,6 +32,17 @@ class SoftDeleteQuerySet(models.QuerySet):
     QuerySet that excludes soft-deleted rows by default and provides
     explicit escape hatches for when deleted rows are genuinely needed
     (e.g. admin recovery tools, audit trails).
+
+    `.delete()` is deliberately overridden to soft-delete, mirroring
+    SoftDeleteModel.delete()'s instance-level override. Without this,
+    a bulk `SomeModel.objects.filter(...).delete()` would silently
+    fall through to Django's default QuerySet.delete() — a real,
+    permanent delete with real FK cascades — defeating soft-delete for
+    exactly the kind of bulk operation (cleanup scripts, admin bulk
+    actions, scheduled jobs) most likely to use a queryset delete in
+    the first place. Discovered via direct testing during the
+    Notifications milestone; the gap predates it and affects every
+    model built on SoftDeleteModel/TenantScopedSoftDeleteModel.
     """
 
     def alive(self):
@@ -39,6 +50,15 @@ class SoftDeleteQuerySet(models.QuerySet):
 
     def dead(self):
         return self.filter(is_deleted=True)
+
+    def delete(self):
+        from django.utils import timezone
+
+        return self.update(is_deleted=True, deleted_at=timezone.now())
+
+    def hard_delete(self):
+        """Explicit escape hatch for genuinely permanent bulk deletion."""
+        return super().delete()
 
 
 class SoftDeleteManager(models.Manager):
