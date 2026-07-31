@@ -129,6 +129,13 @@ api_v1_patterns = [
         "",
         include("apps.notifications.urls"),
     ),
+
+    # Payments API
+    # Empty prefix, same reasoning as every prior addition above.
+    path(
+        "",
+        include("apps.payments.urls"),
+    ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),
 ]
