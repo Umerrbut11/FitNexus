@@ -136,6 +136,13 @@ api_v1_patterns = [
         "",
         include("apps.payments.urls"),
     ),
+
+    # Dashboard API
+    # Empty prefix, same reasoning as every prior addition above.
+    path(
+        "",
+        include("apps.dashboard.urls"),
+    ),
     # Future apps
     # path("tenants/", include("apps.tenants.urls")),
 ]

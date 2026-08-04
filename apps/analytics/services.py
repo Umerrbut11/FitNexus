@@ -40,7 +40,7 @@ from rest_framework.exceptions import ValidationError
 from apps.attendance.models import CheckIn
 from apps.bookings.models import Booking
 from apps.classes.models import ClassSession
-from apps.memberships.models import Membership, MembershipPlan, Transaction
+from apps.memberships.models import Membership, MembershipPlan, Payment, Transaction
 from apps.trainers.models import Trainer
 from apps.workouts.models import WorkoutPlan, WorkoutPlanExercise
 
@@ -221,6 +221,45 @@ def get_membership_analytics(gym, period: Period) -> dict:
     }
 
 
+def get_expiring_memberships(gym, days_ahead: int = 7) -> list[dict]:
+    """
+    List-shaped, forward-looking companion to get_membership_analytics'
+    (backward-looking) expired_memberships count — genuinely new logic,
+    not duplicated from anywhere: nothing else in this codebase
+    computes "expiring soon" (confirmed during the Dashboard milestone's
+    Phase 1 inspection). Added here, not in a dashboard-specific
+    module, to keep membership-domain business logic in exactly one
+    place, matching every other Analytics function's placement
+    rationale.
+
+    Returns active memberships whose end_date falls within
+    [today, today + days_ahead] — a SNAPSHOT view (not period-bound),
+    same category as active_members/estimated_mrr in
+    get_membership_analytics.
+    """
+    today = timezone.localdate()
+    cutoff = today + timedelta(days=days_ahead)
+
+    memberships = (
+        Membership.objects.for_tenant(gym)
+        .filter(status=Membership.Status.ACTIVE, end_date__gte=today, end_date__lte=cutoff)
+        .select_related("user", "plan")
+        .order_by("end_date")
+    )
+
+    return [
+        {
+            "membership_id": str(m.id),
+            "user_id": m.user_id,
+            "user_name": m.user.username,
+            "plan_name": m.plan.name,
+            "end_date": m.end_date,
+            "days_remaining": (m.end_date - today).days,
+        }
+        for m in memberships
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Revenue analytics (Owner/Manager only)
 # ---------------------------------------------------------------------------
@@ -293,6 +332,43 @@ def get_revenue_analytics(gym, period: Period) -> dict:
         "revenue_trend": revenue_trend,
         "revenue_by_plan": revenue_by_plan,
     }
+
+
+def get_pending_payments(gym) -> list[dict]:
+    """
+    List-shaped companion to get_revenue_analytics: Payment.status/
+    due_date already exist (Payments milestone) but nothing anywhere
+    in this codebase queries "which payments are still outstanding"
+    (confirmed during the Dashboard milestone's Phase 1 inspection).
+    Genuinely new logic, placed here for the same reason
+    get_expiring_memberships sits beside get_membership_analytics.
+
+    A SNAPSHOT view (not period-bound) — outstanding payments are a
+    current-state concern, not a flow bounded by an arbitrary date
+    range, same reasoning as active_members/estimated_mrr.
+    """
+    today = timezone.localdate()
+
+    payments = (
+        Payment.objects.for_tenant(gym)
+        .filter(status__in=[Payment.Status.PENDING, Payment.Status.PARTIALLY_PAID])
+        .select_related("membership", "membership__user")
+        .order_by("due_date")
+    )
+
+    return [
+        {
+            "payment_id": str(p.id),
+            "user_id": p.membership.user_id,
+            "user_name": p.membership.user.username,
+            "amount_due": p.amount_due,
+            "currency": p.currency,
+            "status": p.status,
+            "due_date": p.due_date,
+            "is_overdue": p.due_date < today,
+        }
+        for p in payments
+    ]
 
 
 # ---------------------------------------------------------------------------
