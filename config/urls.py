@@ -143,8 +143,12 @@ api_v1_patterns = [
         "",
         include("apps.dashboard.urls"),
     ),
-    # Future apps
-    # path("tenants/", include("apps.tenants.urls")),
+
+    # Tenant Management API
+    path(
+        "tenants/",
+        include("apps.tenants.urls"),
+    ),
 ]
 
 
