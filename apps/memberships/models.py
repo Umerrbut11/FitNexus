@@ -4,18 +4,12 @@ Membership and payment models.
 Payment architecture is deliberately provider-agnostic per the
 approved Phase 1 decision:
 
-  - MVP supports manual payment tracking only (Cash, Bank Transfer,
-    Easypaisa, JazzCash).
-  - Payment / PaymentMethod / Transaction are generic constructs, not
-    Stripe-shaped models — no provider-specific fields live on
-    Membership or Payment directly.
-  - Any provider-specific data (future Stripe/PayPal IDs, tokens,
-    webhook payloads) belongs in PaymentMethod.provider_metadata
-    (JSONField), never as new top-level columns on these models.
-  - Payment and Transaction are separate models specifically so
-    refunds and retries (explicitly future-scoped, not MVP) are
-    additional Transaction rows against an existing Payment, not a
-    schema change.
+- MVP supports manual payment tracking plus Stripe Checkout.
+- Payment / PaymentMethod / Transaction are generic constructs.
+- Provider-specific data (Stripe IDs, tokens, webhook payloads, etc.)
+  belongs in PaymentMethod.provider_metadata.
+- Payment and Transaction are separate models so retries and refunds
+  remain additional Transaction rows against an existing Payment.
 
 This module is database layer only — no services, no signals, no
 business logic beyond field-level validation.
@@ -25,7 +19,12 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
-from apps.core.models import TenantScopedModel, TenantScopedSoftDeleteModel, TimeStampedModel, UUIDPrimaryKeyModel
+from apps.core.models import (
+    TenantScopedModel,
+    TenantScopedSoftDeleteModel,
+    TimeStampedModel,
+    UUIDPrimaryKeyModel,
+)
 
 
 class MembershipPlan(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
@@ -46,21 +45,39 @@ class MembershipPlan(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
 
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
+
     price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
         validators=[MinValueValidator(0)],
     )
-    currency = models.CharField(max_length=3, default="PKR", help_text="ISO 4217 currency code.")
-    billing_interval = models.CharField(max_length=20, choices=BillingInterval.choices)
+
+    currency = models.CharField(
+        max_length=3,
+        default="PKR",
+        help_text="ISO 4217 currency code.",
+    )
+
+    billing_interval = models.CharField(
+        max_length=20,
+        choices=BillingInterval.choices,
+    )
+
     duration_days = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
-        help_text="Authoritative duration used to compute a Membership's end_date.",
+        help_text=(
+            "Authoritative duration used to compute a Membership's "
+            "end_date."
+        ),
     )
+
     is_active = models.BooleanField(
         default=True,
         db_index=True,
-        help_text="Inactive plans are retired from sale but preserved for existing Memberships' history.",
+        help_text=(
+            "Inactive plans are retired from sale but preserved for "
+            "existing Memberships' history."
+        ),
     )
 
     class Meta:
@@ -68,12 +85,23 @@ class MembershipPlan(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
         verbose_name = "membership plan"
         verbose_name_plural = "membership plans"
         constraints = [
-            models.UniqueConstraint(fields=["gym", "name"], name="uniq_membershipplan_gym_name"),
-            models.CheckConstraint(check=models.Q(price__gte=0), name="membershipplan_price_non_negative"),
-            models.CheckConstraint(check=models.Q(duration_days__gte=1), name="membershipplan_duration_positive"),
+            models.UniqueConstraint(
+                fields=["gym", "name"],
+                name="uniq_membershipplan_gym_name",
+            ),
+            models.CheckConstraint(
+                check=models.Q(price__gte=0),
+                name="membershipplan_price_non_negative",
+            ),
+            models.CheckConstraint(
+                check=models.Q(duration_days__gte=1),
+                name="membershipplan_duration_positive",
+            ),
         ]
         indexes = [
-            models.Index(fields=["gym", "is_active"]),
+            models.Index(
+                fields=["gym", "is_active"],
+            ),
         ]
 
     def __str__(self) -> str:
@@ -84,7 +112,7 @@ class Membership(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
     """
     A specific User's subscription to a MembershipPlan at a specific
     Gym. Soft-deleted (never hard-deleted) because it's a
-    business/billing record — see core.SoftDeleteModel.
+    business/billing record.
     """
 
     class Status(models.TextChoices):
@@ -99,14 +127,29 @@ class Membership(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         on_delete=models.PROTECT,
         related_name="memberships",
     )
+
     plan = models.ForeignKey(
         MembershipPlan,
         on_delete=models.PROTECT,
         related_name="memberships",
     )
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
     start_date = models.DateField()
-    end_date = models.DateField(help_text="Computed at creation as start_date + plan.duration_days; adjustable for freezes/extensions.")
+
+    end_date = models.DateField(
+        help_text=(
+            "Computed at creation as start_date + plan.duration_days; "
+            "adjustable for freezes/extensions."
+        ),
+    )
+
     auto_renew = models.BooleanField(default=False)
 
     class Meta:
@@ -114,11 +157,18 @@ class Membership(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         verbose_name = "membership"
         verbose_name_plural = "memberships"
         constraints = [
-            models.CheckConstraint(check=models.Q(end_date__gt=models.F("start_date")), name="membership_end_after_start"),
+            models.CheckConstraint(
+                check=models.Q(end_date__gt=models.F("start_date")),
+                name="membership_end_after_start",
+            ),
         ]
         indexes = [
-            models.Index(fields=["gym", "status"]),
-            models.Index(fields=["gym", "end_date"]),
+            models.Index(
+                fields=["gym", "status"],
+            ),
+            models.Index(
+                fields=["gym", "end_date"],
+            ),
         ]
 
     def __str__(self) -> str:
@@ -128,21 +178,34 @@ class Membership(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         from django.core.exceptions import ValidationError
 
         errors = {}
-        if self.end_date and self.start_date and self.end_date <= self.start_date:
+
+        if (
+            self.end_date
+            and self.start_date
+            and self.end_date <= self.start_date
+        ):
             errors["end_date"] = "End date must be after start date."
+
         if self.plan_id and self.gym_id and self.plan.gym_id != self.gym_id:
             errors["plan"] = "Plan must belong to the same gym as this membership."
+
         if errors:
             raise ValidationError(errors)
 
 
 class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
     """
-    A gym-configured way to accept payment. MVP restricts
-    `method_type` to manual options only. `provider_metadata` exists
-    now specifically so future providers (Stripe, PayPal, JazzCash
-    API, Easypaisa API) can store their own tokens/IDs without any
-    structural change to this table.
+    A gym-configured way to accept payment.
+
+    Supported methods:
+    - Cash
+    - Bank Transfer
+    - Easypaisa
+    - JazzCash
+    - Stripe
+
+    Provider-specific data such as Stripe IDs or future provider
+    credentials belongs in `provider_metadata`.
     """
 
     class MethodType(models.TextChoices):
@@ -150,25 +213,49 @@ class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
         BANK_TRANSFER = "bank_transfer", "Bank Transfer"
         EASYPAISA = "easypaisa", "Easypaisa"
         JAZZCASH = "jazzcash", "JazzCash"
+        STRIPE = "stripe", "Stripe"
 
-    method_type = models.CharField(max_length=20, choices=MethodType.choices)
-    display_name = models.CharField(max_length=100, help_text="e.g. 'HBL Bank Transfer', shown to staff when recording a payment.")
+    method_type = models.CharField(
+        max_length=20,
+        choices=MethodType.choices,
+    )
+
+    display_name = models.CharField(
+        max_length=100,
+        help_text=(
+            "e.g. 'HBL Bank Transfer' or 'Stripe Online Payment', "
+            "shown to staff when recording or managing a payment method."
+        ),
+    )
+
     provider_metadata = models.JSONField(
         default=dict,
         blank=True,
-        help_text="Reserved for future provider-specific data (tokens, account IDs). Unused by manual methods.",
+        help_text=(
+            "Reserved for provider-specific data such as Stripe IDs, "
+            "tokens, or account IDs."
+        ),
     )
-    is_active = models.BooleanField(default=True, db_index=True)
+
+    is_active = models.BooleanField(
+        default=True,
+        db_index=True,
+    )
 
     class Meta:
         ordering = ["display_name"]
         verbose_name = "payment method"
         verbose_name_plural = "payment methods"
         constraints = [
-            models.UniqueConstraint(fields=["gym", "display_name"], name="uniq_paymentmethod_gym_display_name"),
+            models.UniqueConstraint(
+                fields=["gym", "display_name"],
+                name="uniq_paymentmethod_gym_display_name",
+            ),
         ]
         indexes = [
-            models.Index(fields=["gym", "is_active"]),
+            models.Index(
+                fields=["gym", "is_active"],
+            ),
         ]
 
     def __str__(self) -> str:
@@ -177,9 +264,10 @@ class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
 
 class Payment(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
     """
-    What is owed for a Membership. Deliberately separate from
-    Transaction: a Payment can accumulate multiple Transactions over
-    time (partial payment, retry after failure, refund) without the
+    What is owed for a Membership.
+
+    A Payment can accumulate multiple Transactions over time
+    (partial payment, retry after failure, refund) without the
     Payment record itself being rewritten.
     """
 
@@ -195,9 +283,26 @@ class Payment(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         on_delete=models.PROTECT,
         related_name="payments",
     )
-    amount_due = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
-    currency = models.CharField(max_length=3, default="PKR", help_text="ISO 4217 currency code.")
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+
+    amount_due = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+    )
+
+    currency = models.CharField(
+        max_length=3,
+        default="PKR",
+        help_text="ISO 4217 currency code.",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
     due_date = models.DateField()
 
     class Meta:
@@ -205,28 +310,48 @@ class Payment(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         verbose_name = "payment"
         verbose_name_plural = "payments"
         constraints = [
-            models.CheckConstraint(check=models.Q(amount_due__gte=0), name="payment_amount_due_non_negative"),
+            models.CheckConstraint(
+                check=models.Q(amount_due__gte=0),
+                name="payment_amount_due_non_negative",
+            ),
         ]
         indexes = [
-            models.Index(fields=["gym", "status"]),
+            models.Index(
+                fields=["gym", "status"],
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"Payment {self.id} — {self.membership} ({self.get_status_display()})"
+        return (
+            f"Payment {self.id} — {self.membership} "
+            f"({self.get_status_display()})"
+        )
 
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if self.membership_id and self.gym_id and self.membership.gym_id != self.gym_id:
-            raise ValidationError({"membership": "Membership must belong to the same gym as this payment."})
+        if (
+            self.membership_id
+            and self.gym_id
+            and self.membership.gym_id != self.gym_id
+        ):
+            raise ValidationError(
+                {
+                    "membership": (
+                        "Membership must belong to the same gym "
+                        "as this payment."
+                    )
+                }
+            )
 
 
 class Transaction(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
     """
     A single, immutable monetary event against a Payment — a charge
-    or a refund, recorded via a specific PaymentMethod. This is the
-    ledger: multiple Transactions per Payment is what makes future
-    refunds and failed-payment retries additive, not a rewrite.
+    or a refund, recorded via a specific PaymentMethod.
+
+    Multiple Transactions per Payment make refunds and failed-payment
+    retries additive rather than requiring Payment schema changes.
     """
 
     class TransactionType(models.TextChoices):
@@ -243,25 +368,56 @@ class Transaction(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         on_delete=models.CASCADE,
         related_name="transactions",
     )
+
     payment_method = models.ForeignKey(
         PaymentMethod,
         on_delete=models.PROTECT,
         related_name="transactions",
     )
-    transaction_type = models.CharField(max_length=20, choices=TransactionType.choices, default=TransactionType.CHARGE)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
-    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0.01)])
-    currency = models.CharField(max_length=3, default="PKR", help_text="ISO 4217 currency code.")
+
+    transaction_type = models.CharField(
+        max_length=20,
+        choices=TransactionType.choices,
+        default=TransactionType.CHARGE,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+
+    currency = models.CharField(
+        max_length=3,
+        default="PKR",
+        help_text="ISO 4217 currency code.",
+    )
+
     reference_number = models.CharField(
         max_length=100,
         blank=True,
-        help_text="Manual proof of payment, e.g. a bank slip or JazzCash transaction ID.",
+        help_text=(
+            "Payment reference such as a bank slip, JazzCash "
+            "transaction ID, or Stripe payment reference."
+        ),
     )
+
     notes = models.TextField(blank=True)
+
     processed_at = models.DateTimeField(
         null=True,
         blank=True,
-        help_text="Set once the transaction moves out of pending — null while pending is a genuine, distinct state.",
+        help_text=(
+            "Set once the transaction moves out of pending — "
+            "null while pending is a genuine, distinct state."
+        ),
     )
 
     class Meta:
@@ -269,23 +425,50 @@ class Transaction(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         verbose_name = "transaction"
         verbose_name_plural = "transactions"
         constraints = [
-            models.CheckConstraint(check=models.Q(amount__gt=0), name="transaction_amount_positive"),
+            models.CheckConstraint(
+                check=models.Q(amount__gt=0),
+                name="transaction_amount_positive",
+            ),
         ]
         indexes = [
-            models.Index(fields=["gym", "status"]),
-            models.Index(fields=["payment"]),
+            models.Index(
+                fields=["gym", "status"],
+            ),
+            models.Index(
+                fields=["payment"],
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.get_transaction_type_display()} of {self.amount} {self.currency} — {self.get_status_display()}"
+        return (
+            f"{self.get_transaction_type_display()} of "
+            f"{self.amount} {self.currency} — "
+            f"{self.get_status_display()}"
+        )
 
     def clean(self):
         from django.core.exceptions import ValidationError
 
         errors = {}
-        if self.payment_id and self.gym_id and self.payment.gym_id != self.gym_id:
-            errors["payment"] = "Payment must belong to the same gym as this transaction."
-        if self.payment_method_id and self.gym_id and self.payment_method.gym_id != self.gym_id:
-            errors["payment_method"] = "Payment method must belong to the same gym as this transaction."
+
+        if (
+            self.payment_id
+            and self.gym_id
+            and self.payment.gym_id != self.gym_id
+        ):
+            errors["payment"] = (
+                "Payment must belong to the same gym as this transaction."
+            )
+
+        if (
+            self.payment_method_id
+            and self.gym_id
+            and self.payment_method.gym_id != self.gym_id
+        ):
+            errors["payment_method"] = (
+                "Payment method must belong to the same gym "
+                "as this transaction."
+            )
+
         if errors:
             raise ValidationError(errors)
