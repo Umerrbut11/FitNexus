@@ -61,6 +61,16 @@ payment, fake Easypaisa "status=0000" redirect, cross-gym verify. See `docs/PAYM
   ACTIVE membership covering the class date; the booking records that membership. Staff/trainers booking
   themselves are not affected. Tests: `BookingNeedsActiveMembershipTests` in `apps/bookings/tests.py` (6).
 
+- Found while adding the missing features (all with regression tests):
+  - Any manager could switch the whole gym off (`is_active`) or change its web address through `/tenants/me/`;
+    `is_active` is no longer writable there and only the owner changes the address; time zone validated.
+  - Payment-method `provider_metadata` (readable by every member) may now only hold `{account: text}`.
+  - Cancelling a class left its bookings confirmed and nobody was told; bookings are now cancelled and members
+    notified.
+- New features follow the same rules: staff / trainer / gym sign-up never set the password of an existing
+  account; password reset gives the same answer for unknown e-mails, is rate-limited (5/hour per IP and per
+  e-mail) and logs out other devices; team rules stop anyone changing an owner or their own access.
+
 ## Still open (decide / do later)
 - Dev-only tools with advisories: pytest 8.3.4, black 24.10.0 (not deployed; upgrade when convenient).
 - Add a Content-Security-Policy header before going public (Bootstrap is loaded from a CDN, so the policy must allow it).

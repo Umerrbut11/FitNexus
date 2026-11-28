@@ -341,6 +341,10 @@
         });
     }
 
+    // Use the role remembered from earlier pages right away (no flash of links
+    // the role can't use); it is re-checked with the server below.
+    if (read(KEYS.role) && document.querySelector(".app-sidebar")) applyRoleNav(read(KEYS.role));
+
     window.FitNexus.ready = ensureAuthenticated().then(function (authenticated) {
         if (!authenticated) return false;
         const email = read(KEYS.email);

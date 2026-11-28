@@ -23,7 +23,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (479 tests)
+- Tests: `python manage.py test` (525 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -55,7 +55,13 @@ check-ins and notifications, and prints the Gym ID to type on the login page. Us
 | Memberships | `/app/memberships/` | everyone sees plans; owner/manager add and stop selling plans |
 | Payments | `/app/payments/` | staff record money received (cash, bank, wallet transfer); members pay online by JazzCash / Easypaisa |
 | Reports | `/app/reports/` | staff and trainers (each card only if the role may see it) |
+| Workouts | `/app/workouts/` | trainers write plans (their own), owner/manager edit any, front desk view |
+| Team | `/app/team/` | owner adds managers/front desk/trainers; managers add front desk/trainers |
+| Settings | `/app/settings/` | owner/manager: gym details and ways to pay (only the owner changes the web address) |
 | Notifications | `/app/notifications/` | everyone (own inbox and delivery preferences) |
+
+Also: `/signup/` (a new gym creates its owner account), `/password-reset/` (forgot password, link by e-mail;
+in development the e-mail is printed in the terminal).
 
 Login keeps its tokens in HttpOnly cookies (scripts cannot read them). Each page loads its data from the API
 through `FitNexus.api.fetch` in `static/js/base.js`.
