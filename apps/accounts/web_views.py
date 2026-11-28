@@ -1,9 +1,9 @@
 """Server-rendered pages for the FitNexus web application."""
 
-from django.views.generic import TemplateView
+from apps.core.views import CsrfTemplateView
 
 
-class LoginPageView(TemplateView):
-    """Render the JWT login page; authentication itself is handled by the API."""
+class LoginPageView(CsrfTemplateView):
+    """Render the login page; the form posts to /api/v1/accounts/web/login/."""
 
     template_name = "accounts/login.html"

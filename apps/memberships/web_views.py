@@ -1,5 +1,3 @@
-from django.shortcuts import render
+from apps.core.views import app_page
 
-
-def members_page(request):
-    return render(request, "memberships/members.html")
+members_page = app_page("memberships/members.html", "Members", "members")

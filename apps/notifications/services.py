@@ -19,7 +19,6 @@ this map, here, in one place.
 
 from django.utils import timezone
 
-from apps.accounts.models import GymMembership
 from apps.notifications.models import Notification, NotificationDelivery, NotificationPreference
 
 EVENT_CATEGORY_MAP = {

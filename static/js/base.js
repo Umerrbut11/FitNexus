@@ -1,6 +1,38 @@
+/*
+ * FitNexus web app: shared layout, login session and API client.
+ *
+ * Login tokens live in HttpOnly cookies set by /api/v1/accounts/web/... so no
+ * script on the page can read them (security review 2026-11-28). This file:
+ *   - FitNexus.api.fetch(url, options): calls the API with the cookies, the
+ *     CSRF header on POST/PUT/PATCH/DELETE and the X-Tenant-ID header; on a
+ *     401 it refreshes the login once and retries, else goes to the login page.
+ *   - FitNexus.auth: session check, logout, current email / gym id / role.
+ *   - FitNexus.util: small helpers shared by the page scripts.
+ *
+ * sessionStorage only keeps non-secret display values (email, gym id, role).
+ */
 (function () {
     "use strict";
 
+    const urls = (window.FitNexus && window.FitNexus.urls) || {};
+    const KEYS = { email: "fitnexus.email", tenantId: "fitnexus.tenantId", role: "fitnexus.gymRole" };
+    // Keys used by the old token-in-storage login: removed on sight.
+    const LEGACY_KEYS = ["fitnexus.access", "fitnexus.refresh"];
+
+    function store(key, value) {
+        try {
+            if (value === null || value === undefined || value === "") sessionStorage.removeItem(key);
+            else sessionStorage.setItem(key, value);
+        } catch (_) { /* storage blocked: the app still works, just shows less */ }
+    }
+
+    function read(key) {
+        try { return sessionStorage.getItem(key); } catch (_) { return null; }
+    }
+
+    LEGACY_KEYS.forEach(function (key) { store(key, null); });
+
+    // ---------- sidebar ----------
     const sidebar = document.getElementById("appSidebar");
     const toggle = document.getElementById("sidebarToggle");
     const backdrop = document.getElementById("sidebarBackdrop");
@@ -9,234 +41,207 @@
         if (!sidebar || !backdrop) return;
         sidebar.classList.toggle("is-open", open);
         backdrop.classList.toggle("is-visible", open);
-        if (toggle) {
-            toggle.setAttribute("aria-expanded", String(open));
-        }
+        if (toggle) toggle.setAttribute("aria-expanded", String(open));
         document.body.classList.toggle("sidebar-open", open);
     }
 
-    if (toggle) {
-        toggle.addEventListener("click", function () {
-            setSidebar(!sidebar.classList.contains("is-open"));
-        });
-    }
-
-    if (backdrop) {
-        backdrop.addEventListener("click", function () {
-            setSidebar(false);
-        });
-    }
-
+    if (toggle) toggle.addEventListener("click", function () { setSidebar(!sidebar.classList.contains("is-open")); });
+    if (backdrop) backdrop.addEventListener("click", function () { setSidebar(false); });
     document.querySelectorAll(".sidebar-link").forEach(function (link) {
-        link.addEventListener("click", function () {
-            if (window.innerWidth < 992) {
-                setSidebar(false);
-            }
-        });
+        link.addEventListener("click", function () { if (window.innerWidth < 992) setSidebar(false); });
     });
+    window.addEventListener("resize", function () { if (window.innerWidth >= 992) setSidebar(false); });
 
-    window.addEventListener("resize", function () {
-        if (window.innerWidth >= 992) {
-            setSidebar(false);
-        }
-    });
-
-    const accessKey = "fitnexus.access";
-    const refreshKey = "fitnexus.refresh";
-    const emailKey = "fitnexus.email";
-    const tenantKey = "fitnexus.tenantId";
-
-    function clearAuth() {
-        sessionStorage.removeItem(accessKey);
-        sessionStorage.removeItem(refreshKey);
-        sessionStorage.removeItem(emailKey);
-        sessionStorage.removeItem(tenantKey);
+    const navPage = document.body.dataset.navPage;
+    if (navPage) {
+        const active = document.querySelector('[data-nav-page="' + navPage + '"]');
+        if (active) active.classList.add("active");
     }
 
-    function decodeJwtPayload(token) {
-        try {
-            const payload = token.split(".")[1];
-            const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-            const decoded = atob(normalized);
-            return JSON.parse(decodeURIComponent(Array.from(decoded).map(function (char) {
-                return "%" + ("00" + char.charCodeAt(0).toString(16)).slice(-2);
-            }).join("")));
-        } catch (_) {
-            return null;
-        }
+    // ---------- API client ----------
+    function csrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : "";
     }
+
+    const UNSAFE = /^(POST|PUT|PATCH|DELETE)$/i;
+
+    function buildInit(options) {
+        options = options || {};
+        const headers = new Headers(options.headers || {});
+        const method = (options.method || "GET").toUpperCase();
+        headers.set("Accept", "application/json");
+        if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
+            headers.set("Content-Type", "application/json");
+        }
+        if (UNSAFE.test(method)) headers.set("X-CSRFToken", csrfToken());
+        const tenantId = read(KEYS.tenantId);
+        if (tenantId && !headers.has("X-Tenant-ID")) headers.set("X-Tenant-ID", tenantId);
+        return Object.assign({}, options, { method: method, headers: headers, credentials: "same-origin" });
+    }
+
+    function goToLogin() {
+        if (urls.loginPage && window.location.pathname !== urls.loginPage) window.location.replace(urls.loginPage);
+    }
+
     let refreshPromise = null;
 
-async function refreshAccessToken() {
-    if (refreshPromise) {
+    function refreshSession() {
+        if (!refreshPromise) {
+            refreshPromise = fetch(urls.webRefresh, buildInit({ method: "POST" }))
+                .then(function (response) { return response.ok; })
+                .catch(function () { return false; })
+                .finally(function () { refreshPromise = null; });
+        }
         return refreshPromise;
     }
 
-    const refresh = sessionStorage.getItem(refreshKey);
-
-    if (!refresh || !window.FitNexus || !window.FitNexus.api) {
-        return false;
+    async function apiFetch(url, options) {
+        let response = await fetch(url, buildInit(options));
+        if (response.status === 401) {
+            if (await refreshSession()) {
+                response = await fetch(url, buildInit(options));
+            }
+            if (response.status === 401) goToLogin();
+        }
+        return response;
     }
 
-    refreshPromise = (async function () {
+    async function errorText(response, fallback) {
         try {
-            const response = await fetch(window.FitNexus.api.refreshUrl, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                },
-                body: JSON.stringify({ refresh: refresh })
-            });
-
-            if (!response.ok) {
-                clearAuth();
-                return false;
-            }
-
             const data = await response.json();
-
-            if (!data.access) {
-                clearAuth();
-                return false;
+            if (data.detail) return String(data.detail);
+            const first = Object.keys(data)[0];
+            if (first) {
+                const value = Array.isArray(data[first]) ? data[first][0] : data[first];
+                return first === "non_field_errors" ? String(value) : first + ": " + String(value);
             }
+        } catch (_) { /* not JSON */ }
+        return fallback;
+    }
 
-            sessionStorage.setItem(accessKey, data.access);
-            return true;
-        } catch (_) {
-            clearAuth();
-            return false;
-        } finally {
-            refreshPromise = null;
+    // Follows DRF pagination ("next") or accepts a plain list.
+    async function loadAll(url, maxPages) {
+        let next = url;
+        const items = [];
+        let pages = 0;
+        while (next && pages < (maxPages || 20)) {
+            const response = await apiFetch(next);
+            if (!response.ok) throw new Error(await errorText(response, "Could not load data (" + response.status + ")."));
+            const data = await response.json();
+            if (Array.isArray(data)) return items.concat(data);
+            items.push.apply(items, data.results || []);
+            next = data.next;
+            pages += 1;
         }
-    })();
+        return items;
+    }
 
-    return refreshPromise;
-}
-
-    // async function refreshAccessToken() {
-    //     const refresh = sessionStorage.getItem(refreshKey);
-    //     if (!refresh || !window.FitNexus || !window.FitNexus.api) return false;
-
-    //     try {
-    //         const response = await fetch(window.FitNexus.api.refreshUrl, {
-    //             method: "POST",
-    //             headers: {
-    //                 "Content-Type": "application/json",
-    //                 "Accept": "application/json"
-    //             },
-    //             body: JSON.stringify({ refresh: refresh })
-    //         });
-
-    //         if (!response.ok) {
-    //             clearAuth();
-    //             return false;
-    //         }
-
-    //         const data = await response.json();
-    //         if (!data.access) {
-    //             clearAuth();
-    //             return false;
-    //         }
-
-    //         sessionStorage.setItem(accessKey, data.access);
-    //         return true;
-    //     } catch (_) {
-    //         clearAuth();
-    //         return false;
-    //     }
-    // }
+    // ---------- session ----------
+    async function resolveRole() {
+        const cached = String(read(KEYS.role) || "").toLowerCase();
+        if (cached) return cached;
+        const response = await apiFetch("/api/v1/tenants/me/");
+        if (!response.ok) return "";
+        const role = String((await response.json()).role || "").toLowerCase();
+        store(KEYS.role, role);
+        return role;
+    }
 
     async function ensureAuthenticated() {
         if (!document.body.classList.contains("app-shell-body")) return true;
-
-        const access = sessionStorage.getItem(accessKey);
-        const refresh = sessionStorage.getItem(refreshKey);
-
-        if (!access || !refresh) {
-            window.location.replace(window.FitNexus.api.loginUrl);
+        try {
+            const response = await apiFetch(urls.webSession);
+            if (!response.ok) { goToLogin(); return false; }
+            const data = await response.json();
+            store(KEYS.email, data.email);
+            return true;
+        } catch (_) {
+            goToLogin();
             return false;
         }
+    }
 
-        const payload = decodeJwtPayload(access);
-        const now = Math.floor(Date.now() / 1000);
-        if (!payload || !payload.exp || payload.exp <= now + 30) {
-            if (!(await refreshAccessToken())) {
-                window.location.replace(window.FitNexus.api.loginUrl);
-                return false;
-            }
-        }
-
-        return true;
+    function clearLocal() {
+        Object.values(KEYS).forEach(function (key) { store(key, null); });
     }
 
     async function logout() {
-        const refresh = sessionStorage.getItem(refreshKey);
-        const logoutUrl = window.FitNexus && window.FitNexus.api
-            ? window.FitNexus.api.logoutUrl
-            : null;
-
-        if (refresh && logoutUrl) {
-            try {
-                await fetch(logoutUrl, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json"
-                    },
-                    body: JSON.stringify({ refresh: refresh })
-                });
-            } catch (_) {
-                // Local cleanup still happens if the API is unavailable.
-            }
-        }
-
-        clearAuth();
-        window.location.replace(window.FitNexus.api.loginUrl);
+        try {
+            await fetch(urls.webLogout, buildInit({ method: "POST" }));
+        } catch (_) { /* local clean-up still happens */ }
+        clearLocal();
+        goToLogin();
     }
 
     const logoutButton = document.getElementById("logoutButton");
     if (logoutButton) {
-        logoutButton.addEventListener("click", function (event) {
-            event.preventDefault();
-            logout();
+        logoutButton.addEventListener("click", function (event) { event.preventDefault(); logout(); });
+    }
+
+    // ---------- helpers for page scripts ----------
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
         });
     }
 
+    function money(value) {
+        const n = Number(value);
+        return Number.isFinite(n) ? "PKR " + n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : "—";
+    }
+
+    function dateTime(value) {
+        if (!value) return "—";
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function date(value) {
+        if (!value) return "—";
+        const d = new Date(value.length === 10 ? value + "T00:00:00" : value);
+        return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString(undefined, { dateStyle: "medium" });
+    }
+
+    function badge(text, tone) {
+        return '<span class="badge text-bg-' + escapeHtml(tone || "secondary") + '">' + escapeHtml(text || "—") + "</span>";
+    }
+
+    function showMessage(element, message, isError) {
+        if (!element) return;
+        element.textContent = message || "";
+        element.classList.toggle("d-none", !message);
+        element.classList.toggle("alert-danger", !!isError);
+        element.classList.toggle("alert-success", !isError);
+    }
+
     window.FitNexus = window.FitNexus || {};
+    window.FitNexus.api = { fetch: apiFetch, loadAll: loadAll, errorText: errorText, csrfToken: csrfToken };
     window.FitNexus.auth = {
-        refreshAccessToken: refreshAccessToken,
-        clearAuth: clearAuth,
         ensureAuthenticated: ensureAuthenticated,
-        getAccessToken: function () {
-            return sessionStorage.getItem(accessKey);
-        },
-        getTenantId: function () {
-            return sessionStorage.getItem(tenantKey);
-        },
-        getEmail: function () {
-            return sessionStorage.getItem(emailKey);
-        }
+        refreshSession: refreshSession,
+        logout: logout,
+        resolveRole: resolveRole,
+        clearLocal: clearLocal,
+        getTenantId: function () { return read(KEYS.tenantId); },
+        getEmail: function () { return read(KEYS.email); },
+        setTenantId: function (value) { store(KEYS.tenantId, value); },
+        setEmail: function (value) { store(KEYS.email, value); }
+    };
+    window.FitNexus.util = {
+        escapeHtml: escapeHtml, money: money, dateTime: dateTime, date: date, badge: badge, showMessage: showMessage
     };
 
-    ensureAuthenticated().then(function (authenticated) {
-        if (!authenticated) return;
-
-        const userEmail = sessionStorage.getItem(emailKey);
+    window.FitNexus.ready = ensureAuthenticated().then(function (authenticated) {
+        if (!authenticated) return false;
+        const email = read(KEYS.email);
         const emailTarget = document.getElementById("currentUserEmail");
-        if (emailTarget && userEmail) {
-            emailTarget.textContent = userEmail;
-        }
-
+        if (emailTarget && email) emailTarget.textContent = email;
         const avatarTarget = document.getElementById("currentUserAvatar");
-        if (avatarTarget && userEmail) {
-            avatarTarget.textContent = userEmail.charAt(0).toUpperCase();
-        }
-
+        if (avatarTarget && email) avatarTarget.textContent = email.charAt(0).toUpperCase();
         const tenantTarget = document.getElementById("currentTenantId");
-        const tenantId = sessionStorage.getItem(tenantKey);
-        if (tenantTarget && tenantId) {
-            tenantTarget.textContent = tenantId;
-        }
+        const tenantId = read(KEYS.tenantId);
+        if (tenantTarget && tenantId) tenantTarget.textContent = tenantId;
+        return true;
     });
 })();

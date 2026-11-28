@@ -19,7 +19,7 @@
 
     {% block extra_head %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
+<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}" data-nav-page="{{ nav_page|default:'' }}">
 
     {% block navbar %}
         {% include "core/_navbar.html" %}
@@ -41,11 +41,13 @@
 
     <script>
         window.FitNexus = window.FitNexus || {};
-        window.FitNexus.api = {
-            loginUrl: "{% url 'web-login' %}",
-            refreshUrl: "{% url 'v1:refresh' %}",
-            logoutUrl: "{% url 'v1:logout' %}",
-            appUrl: "{% url 'app-shell' %}"
+        window.FitNexus.urls = {
+            loginPage: "{% url 'web-login' %}",
+            appPage: "{% url 'app-shell' %}",
+            webLogin: "{% url 'v1:web-auth-login' %}",
+            webRefresh: "{% url 'v1:web-auth-refresh' %}",
+            webLogout: "{% url 'v1:web-auth-logout' %}",
+            webSession: "{% url 'v1:web-auth-session' %}"
         };
     </script>
 

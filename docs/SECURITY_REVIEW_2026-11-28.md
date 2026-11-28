@@ -28,10 +28,20 @@ payment, fake Easypaisa "status=0000" redirect, cross-gym verify. See `docs/PAYM
 - `static/js/members.js` escapes all data it puts into HTML.
 - bandit (medium+): no open findings.
 
+## Fixed in the follow-up (same day)
+- **JWT moved out of `sessionStorage` into HttpOnly cookies.** The web app logs in through
+  `/api/v1/accounts/web/{login,refresh,logout,session}/` (`apps/accounts/web_auth_views.py`). Tokens are set as
+  `fn_access` (HttpOnly, Secure, SameSite=Lax, path `/`) and `fn_refresh` (HttpOnly, Secure, SameSite=Strict, only
+  sent to `/api/v1/accounts/web/`). No token appears in any response body or in page JavaScript.
+  Every cookie-authenticated request, including login, refresh and logout, must pass Django's CSRF check
+  (`X-CSRFToken`). `Authorization: Bearer` clients (mobile/API) are unchanged and need no CSRF token.
+  Refresh rotates the token and blacklists the old one; logout blacklists it and clears the cookies.
+  Tests: `apps/accounts/test_cookie_auth.py` (18). On local `http://` set `AUTH_COOKIE_SECURE=False` (dev settings do).
+- One shared API client (`FitNexus.api.fetch` in `static/js/base.js`) replaces four copies; the global `fetch`
+  patch `dashboard_tenant_fix.js` is removed.
+- Dashboard role: already read from `/api/v1/tenants/me/` (no probing); nothing to change.
+- Three unused imports removed; `ruff check apps config` is clean.
+
 ## Still open (decide / do later)
-- **JWT in `sessionStorage`**: any XSS could read it. Before going public consider HttpOnly cookies (your own
-  STEP-2 notes say the same).
-- Dashboard role detection probes endpoints and expects 403s; fine, but a `/tenants/me/` role field already exists
-  and could be used directly.
 - Dev-only tools with advisories: pytest 8.3.4, black 24.10.0 (not deployed; upgrade when convenient).
-- Three unused imports flagged by ruff in older code (classes/serializers.py, notifications/services.py, tenants/models.py).
+- Add a Content-Security-Policy header before going public (Bootstrap is loaded from a CDN, so the policy must allow it).

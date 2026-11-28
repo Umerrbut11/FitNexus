@@ -14,7 +14,7 @@ person's role is per-tenant, not a flat field on User or Gym.
 
 from django.core.validators import RegexValidator
 from django.conf import settings
-from django.db import models, transaction
+from django.db import models
 
 from apps.core.models import TimeStampedModel, UUIDPrimaryKeyModel
 

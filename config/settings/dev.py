@@ -44,3 +44,7 @@ CACHES = {
 # Execute Celery tasks locally instead of requiring a broker.
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
+
+# Local http://127.0.0.1 has no HTTPS, so the auth cookies cannot be "Secure" here.
+AUTH_COOKIE_SECURE = False
+

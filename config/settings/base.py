@@ -177,7 +177,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # Bearer header (mobile / API) or the web app's HttpOnly cookie (+ CSRF).
+        "apps.accounts.cookie_auth.CookieJWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
@@ -211,6 +212,9 @@ SPECTACULAR_SETTINGS = {
     # relevant operation without repeating it per-view.
     "SCHEMA_PATH_PREFIX": "/api/v1/",
 }
+
+# HttpOnly auth cookies are HTTPS-only unless DEBUG (local development).
+AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=True)
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),

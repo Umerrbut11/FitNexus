@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from rest_framework import serializers
 
 from apps.classes.models import ClassSchedule, ClassSession, ClassType
-from apps.classes.services import build_availability_lookup, is_within_availability_lookup, is_within_trainer_availability
+from apps.classes.services import is_within_availability_lookup, is_within_trainer_availability
 
 
 class ClassTypeSerializer(serializers.ModelSerializer):

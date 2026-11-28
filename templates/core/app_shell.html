@@ -83,15 +83,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
-    window.FitNexus = window.FitNexus || {};
-    window.FitNexus.api = {
-        loginUrl: "{% url 'web-login' %}",
-        refreshUrl: "{% url 'v1:refresh' %}",
-        logoutUrl: "{% url 'v1:logout' %}",
-        appUrl: "{% url 'app-shell' %}"
-    };
-</script>
-<script src="{% static 'js/dashboard_tenant_fix.js' %}"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
 {% endblock %}

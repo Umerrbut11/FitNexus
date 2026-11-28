@@ -24,19 +24,9 @@
         box.classList.toggle("d-none", !error);
     }
 
-    async function apiFetch(url, options = {}, retry = true) {
-        const headers = new Headers(options.headers || {});
-        const access = sessionStorage.getItem("fitnexus.access");
-        const tenantId = sessionStorage.getItem("fitnexus.tenantId");
-        if (access) headers.set("Authorization", "Bearer " + access);
-        if (tenantId) headers.set("X-Tenant-ID", tenantId);
-        if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-        headers.set("Accept", "application/json");
-        const response = await fetch(url, { ...options, headers });
-        if (response.status === 401 && retry && window.FitNexus?.auth?.refreshAccessToken) {
-            if (await window.FitNexus.auth.refreshAccessToken()) return apiFetch(url, options, false);
-        }
-        return response;
+    // Shared client in base.js: HttpOnly cookie login, CSRF, gym header, refresh-on-401.
+    function apiFetch(url, options = {}) {
+        return window.FitNexus.api.fetch(url, options);
     }
 
     async function errorText(response, fallback) {

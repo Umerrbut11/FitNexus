@@ -82,13 +82,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
-    window.FitNexus = window.FitNexus || {};
-    window.FitNexus.api = {
-        loginUrl: "{% url 'v1:login' %}",
-        refreshUrl: "{% url 'v1:refresh' %}",
-        appUrl: "{% url 'app-shell' %}"
-    };
-</script>
 <script src="{% static 'js/auth.js' %}"></script>
 {% endblock %}

@@ -2,94 +2,25 @@
  * FitNexus Step 2.3
  * Role-aware dashboard client.
  *
- * Authentication storage is shared with auth.js/base.js:
- *   fitnexus.access
- *   fitnexus.refresh
- *   fitnexus.email
- *   fitnexus.tenantId
- *
- * The backend API and JWT implementation are not changed here.
+ * Login uses HttpOnly cookies handled by base.js (FitNexus.api.fetch);
+ * this script never sees a token.
  */
 (function () {
     "use strict";
 
     const STORAGE = {
-        access: "fitnexus.access",
-        refresh: "fitnexus.refresh",
         email: "fitnexus.email",
         tenantId: "fitnexus.tenantId",
         role: "fitnexus.gymRole"
     };
 
-    function getAccessToken() {
-        return sessionStorage.getItem(STORAGE.access);
-    }
-
-    function getRefreshToken() {
-        return sessionStorage.getItem(STORAGE.refresh);
-    }
-
     function getTenantId() {
-        return sessionStorage.getItem(STORAGE.tenantId);
+        return window.FitNexus.auth.getTenantId();
     }
 
-    async function refreshAccess() {
-    if (window.FitNexus?.auth?.refreshAccessToken) {
-        return window.FitNexus.auth.refreshAccessToken();
-    }
-
-    return false;
-}
-
-    // async function refreshAccess() {
-    //     const refresh = getRefreshToken();
-    //     if (!refresh || !window.FitNexus?.api?.refreshUrl) return false;
-
-    //     try {
-    //         const response = await fetch(window.FitNexus.api.refreshUrl, {
-    //             method: "POST",
-    //             headers: {
-    //                 "Content-Type": "application/json",
-    //                 "Accept": "application/json"
-    //             },
-    //             body: JSON.stringify({ refresh })
-    //         });
-
-    //         if (!response.ok) return false;
-
-    //         const data = await response.json();
-    //         if (!data.access) return false;
-
-    //         sessionStorage.setItem(STORAGE.access, data.access);
-    //         return true;
-    //     } catch (_) {
-    //         return false;
-    //     }
-    // }
-
-    async function apiFetch(url, options = {}, retry = true) {
-        const headers = new Headers(options.headers || {});
-        const access = getAccessToken();
-
-        if (access) {
-            headers.set("Authorization", `Bearer ${access}`);
-        }
-
-        const tenantId = getTenantId();
-        if (tenantId) {
-            headers.set("X-Tenant-ID", tenantId);
-        }
-
-        const response = await fetch(url, {
-            ...options,
-            headers
-        });
-
-        if (response.status === 401 && retry && await refreshAccess()) {
-            return apiFetch(url, options, false);
-        }
-
-        return response;
+    // Shared client in base.js: HttpOnly cookie login, CSRF, gym header, refresh-on-401.
+    function apiFetch(url, options = {}) {
+        return window.FitNexus.api.fetch(url, options);
     }
 
     function setText(selector, value) {
@@ -286,16 +217,8 @@
     // }
 
     async function loadDashboard() {
-        const access = getAccessToken();
-        const refresh = getRefreshToken();
-
-        if (!access || !refresh) {
-            /*
-             * base.js is responsible for authentication redirects.
-             * Do not create a second redirect loop here.
-             */
-            return;
-        }
+        // base.js checks the login (and redirects if needed) before this runs.
+        if (!(await window.FitNexus.ready)) return;
 
         let role;
 
@@ -312,15 +235,7 @@
             const endpoint = endpointForRole(role);
             const response = await apiFetch(endpoint);
 
-            if (response.status === 401) {
-                if (window.FitNexus?.auth?.clearAuth) {
-                    window.FitNexus.auth.clearAuth();
-                }
-                if (window.FitNexus?.api?.loginUrl) {
-                    window.location.replace(window.FitNexus.api.loginUrl);
-                }
-                return;
-            }
+            if (response.status === 401) return; // base.js sends the user to the login page
 
             if (!response.ok) {
                 const body = await response.text();
@@ -355,7 +270,6 @@
     window.FitNexusDashboard = {
         loadDashboard,
         apiFetch,
-        refreshAccess,
         resolveRole,
         currentRole
     };
