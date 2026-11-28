@@ -11,7 +11,7 @@
 
     function error(message) { util.showMessage($("pageError"), message, true); }
     function notice(message) { util.showMessage($("pageNotice"), message, false); }
-    function isoDate(d) { return d.toISOString().slice(0, 10); }
+    function isoDate(d) { return util.localDate(d); }
 
     async function loadSessions() {
         const start = new Date();
@@ -45,6 +45,7 @@
             <td>${t.is_active ? util.badge("Active", "success") : util.badge("Inactive", "secondary")}</td></tr>`,
             4, "No class types yet. Add one to start scheduling.");
         util.fillSelect($("sessionType"), state.types.filter((t) => t.is_active), (t) => t.id, (t) => t.name, "Choose a class");
+        $("sessionType").insertAdjacentHTML("beforeend", '<option value="__new__">+ Add a new class type…</option>');
     }
 
     async function loadInstructors() {
@@ -69,6 +70,7 @@
     }
 
     function openForm(form) {
+        state.returnToSession = false;
         ["sessionForm", "typeForm"].forEach((id) => util.toggle($(id), $(id) === form));
     }
 
@@ -84,6 +86,14 @@
     }
 
     $("sessionType").addEventListener("change", () => {
+        if ($("sessionType").value === "__new__") {
+            // Jump to the class-type form; come back here once it is saved.
+            state.returnToSession = true;
+            $("sessionType").value = "";
+            util.toggle($("typeForm"), true);
+            $("typeName").focus();
+            return;
+        }
         const type = state.types.find((t) => t.id === $("sessionType").value);
         if (!type) return;
         $("sessionCapacity").value = type.default_capacity;
@@ -98,8 +108,83 @@
 
     $("addSessionButton").addEventListener("click", () => openForm($("sessionForm")));
     $("addTypeButton").addEventListener("click", () => openForm($("typeForm")));
-    $("sessionForm").addEventListener("submit", (e) => { e.preventDefault(); post(e.currentTarget, "/api/v1/classes/sessions/", "Session added."); });
-    $("typeForm").addEventListener("submit", (e) => { e.preventDefault(); post(e.currentTarget, "/api/v1/classes/types/", "Class type added."); });
+    $("sessionRepeat").addEventListener("change", () => {
+        util.toggle($("repeatUntilBox"), $("sessionRepeat").checked);
+        $("sessionRepeatUntil").required = $("sessionRepeat").checked;
+        if ($("sessionRepeat").checked && !$("sessionRepeatUntil").value && $("sessionDate").value) {
+            const d = new Date($("sessionDate").value + "T00:00:00");
+            d.setDate(d.getDate() + 56); // 8 weeks by default
+            $("sessionRepeatUntil").value = isoDate(d);
+        }
+    });
+
+    function minutesBetween(start, end) {
+        const [h1, m1] = start.split(":").map(Number);
+        const [h2, m2] = end.split(":").map(Number);
+        return h2 * 60 + m2 - (h1 * 60 + m1);
+    }
+
+    // A repeating class = a weekly schedule + its sessions generated up to "Until".
+    async function saveRepeating(form) {
+        const v = util.formValues(form);
+        const until = $("sessionRepeatUntil").value;
+        const duration = minutesBetween(v.start_time, v.end_time);
+        if (duration <= 0) { error("The end time must be after the start time."); return; }
+        if (until < v.date) { error("'Until' must be on or after the first date."); return; }
+        const first = new Date(v.date + "T00:00:00");
+        const schedule = await api.fetch("/api/v1/classes/schedules/", {
+            method: "POST",
+            body: JSON.stringify({
+                class_type: v.class_type, instructor: v.instructor, day_of_week: (first.getDay() + 6) % 7,
+                start_time: v.start_time, duration_minutes: duration, capacity: v.capacity,
+                recurrence_start_date: v.date, recurrence_end_date: until,
+            }),
+        });
+        if (!schedule.ok) { error(await api.errorText(schedule, "Could not create the weekly schedule.")); return; }
+        const { id } = await schedule.json();
+        const generated = await api.fetch(`/api/v1/classes/schedules/${encodeURIComponent(id)}/generate-sessions/`, {
+            method: "POST", body: JSON.stringify({ until_date: until, location: v.location || "" }),
+        });
+        if (!generated.ok) { error(await api.errorText(generated, "The schedule was saved but its sessions could not be created.")); return; }
+        const { created_count: count } = await generated.json();
+        util.showMessage($("pageError"), "");
+        form.reset();
+        util.toggle($("repeatUntilBox"), false);
+        util.toggle(form, false);
+        notice(`Weekly class added: ${count} session(s) created up to ${util.date(until)}.`);
+        $("rangeSelect").value = "30";
+        load();
+    }
+
+    $("sessionForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if ($("sessionRepeat").checked) {
+            if (form.reportValidity()) saveRepeating(form);
+            return;
+        }
+        post(form, "/api/v1/classes/sessions/", "Session added.");
+    });
+
+    $("typeForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (!form.reportValidity()) return;
+        const response = await api.fetch("/api/v1/classes/types/", { method: "POST", body: JSON.stringify(util.formValues(form)) });
+        if (!response.ok) { error(await api.errorText(response, "Could not save the class type.")); return; }
+        const created = await response.json();
+        util.showMessage($("pageError"), "");
+        form.reset();
+        util.toggle(form, false);
+        notice(`Class type "${created.name}" added.`);
+        await loadTypes();
+        if (state.returnToSession) {
+            state.returnToSession = false;
+            util.toggle($("sessionForm"), true);
+            $("sessionType").value = created.id;
+            $("sessionType").dispatchEvent(new Event("change"));
+        }
+    });
     $("rangeSelect").addEventListener("change", () => loadSessions().catch((e) => error(e.message)));
     $("statusSelect").addEventListener("change", () => loadSessions().catch((e) => error(e.message)));
 

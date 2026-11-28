@@ -175,3 +175,89 @@ class TrainerSerializer(serializers.ModelSerializer):
                 )
 
         return attrs
+
+class NewTrainerAccountSerializer(serializers.Serializer):
+    """
+    POST /api/v1/trainers/new-account/ — add a trainer by name and e-mail in one
+    step: creates their login (if they don't have one), gives them the trainer
+    role at this gym and creates the trainer profile.
+
+    Same anti-takeover rule as adding members (security review 2026-11-28): if
+    the e-mail already has an account, it is linked but its password is never
+    set from here — the person keeps their own password.
+    """
+
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150, allow_blank=True, required=False, default="")
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True, default="")
+    bio = serializers.CharField(required=False, allow_blank=True, default="")
+    specialties = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    years_of_experience = serializers.IntegerField(min_value=0, max_value=80, required=False, default=0)
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+    def validate(self, attrs):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from apps.accounts.models import User
+
+        tenant = self.context["request"].tenant
+        existing = User.objects.filter(email__iexact=attrs["email"]).first()
+        attrs["existing_user"] = existing
+        if existing is None:
+            if not attrs["password"]:
+                raise serializers.ValidationError({"password": "Choose a password for the trainer's new login."})
+            try:
+                validate_password(attrs["password"])
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"password": list(exc.messages)}) from exc
+            return attrs
+
+        if attrs["password"]:
+            raise serializers.ValidationError({
+                "password": "An account with this e-mail already exists. Leave the password empty; "
+                            "they keep their own password."
+            })
+        role = GymMembership.objects.filter(gym=tenant, user=existing).first()
+        if role is not None and role.role == GymMembership.Role.MEMBER and role.is_active:
+            raise serializers.ValidationError({"email": "This person is a member of this gym, not staff."})
+        # Owner/manager/front desk may also coach: they keep their role and get a profile.
+        if Trainer.objects.for_tenant(tenant).filter(user=existing).exists():
+            raise serializers.ValidationError({"email": "This person already has a trainer profile at this gym."})
+        return attrs
+
+    def create(self, validated_data):
+        from django.db import transaction
+
+        from apps.accounts.models import User
+
+        gym = self.context["request"].tenant
+        user = validated_data["existing_user"]
+        with transaction.atomic():
+            if user is None:
+                user = User.objects.create_user(
+                    username=validated_data["email"],
+                    email=validated_data["email"],
+                    password=validated_data["password"],
+                    first_name=validated_data["first_name"],
+                    last_name=validated_data["last_name"],
+                    role=User.Role.TRAINER,
+                )
+            role = GymMembership.objects.filter(gym=gym, user=user).first()
+            if role is None:
+                GymMembership.objects.create(gym=gym, user=user, role=GymMembership.Role.TRAINER)
+            elif role.role == GymMembership.Role.MEMBER or not role.is_active:
+                # A former (inactive) member or inactive staff coming back as a trainer.
+                role.role = GymMembership.Role.TRAINER if role.role == GymMembership.Role.MEMBER else role.role
+                role.is_active = True
+                role.save(update_fields=["role", "is_active", "updated_at"])
+            return Trainer.objects.create(
+                gym=gym,
+                user=user,
+                bio=validated_data["bio"],
+                specialties=validated_data["specialties"],
+                years_of_experience=validated_data["years_of_experience"],
+            )

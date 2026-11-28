@@ -23,10 +23,12 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (455 tests)
+- Tests: `python manage.py test` (469 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
+
+Tip: set `DJANGO_TIME_ZONE=Asia/Karachi` in `.env` so "today" on the server matches Pakistan time.
 
 **Demo data (local only):** `python manage.py seed_demo --password "<a strong password you choose>"` creates
 "Demo Gym" with an owner, manager, front desk, trainer, five members, plans, classes, bookings, check-ins and
@@ -37,9 +39,9 @@ notifications, and prints the Gym ID to type on the login page. Users: `owner@de
 | Page | URL | Who can use it |
 |---|---|---|
 | Dashboard | `/app/` | everyone (content depends on role) |
-| Members | `/app/members/` | owner, manager, front desk |
-| Trainers | `/app/trainers/` | owner, manager (edit); trainers see profiles |
-| Classes | `/app/classes/` | staff and trainers; owner/manager can cancel sessions |
+| Members | `/app/members/` | owner, manager, front desk add/edit; owner/manager remove (history kept) and restore |
+| Trainers | `/app/trainers/` | owner, manager add a trainer (new login or existing staff); trainers see profiles |
+| Classes | `/app/classes/` | staff and trainers add one-off or weekly classes and new class types; owner/manager cancel |
 | Bookings | `/app/bookings/` | staff book / mark attended / no-show; members book classes (active membership needed) and cancel their own |
 | Attendance | `/app/attendance/` | staff check members in; members see their own visits |
 | Memberships | `/app/memberships/` | everyone sees plans; owner/manager add and stop selling plans |

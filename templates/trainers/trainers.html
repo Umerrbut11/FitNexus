@@ -8,16 +8,31 @@
 {% block page_body %}
 <form class="module-card page-form mb-3" id="trainerForm" hidden novalidate>
     <h2>Add trainer</h2>
+    <div class="btn-group mb-3" role="group" aria-label="Who is the trainer?">
+        <input type="radio" class="btn-check" name="trainerMode" id="modeNew" value="new" checked>
+        <label class="btn btn-outline-dark btn-sm" for="modeNew">New person</label>
+        <input type="radio" class="btn-check" name="trainerMode" id="modeStaff" value="staff">
+        <label class="btn btn-outline-dark btn-sm" for="modeStaff">Someone already on staff</label>
+    </div>
     <div class="row g-3">
-        <div class="col-md-6"><label class="form-label" for="trainerUser">Staff member</label>
-            <select class="form-select" id="trainerUser" name="user" required></select>
-            <div class="form-text">Only gym staff without a trainer profile are listed.</div></div>
+        <div class="col-md-3" data-mode="new"><label class="form-label" for="trainerFirst">First name</label>
+            <input class="form-control" id="trainerFirst" name="first_name" maxlength="150" required></div>
+        <div class="col-md-3" data-mode="new"><label class="form-label" for="trainerLast">Last name</label>
+            <input class="form-control" id="trainerLast" name="last_name" maxlength="150"></div>
+        <div class="col-md-3" data-mode="new"><label class="form-label" for="trainerEmail">Email (their login)</label>
+            <input class="form-control" id="trainerEmail" name="email" type="email" required></div>
+        <div class="col-md-3" data-mode="new"><label class="form-label" for="trainerPassword">Password</label>
+            <input class="form-control" id="trainerPassword" name="password" type="password" autocomplete="new-password">
+            <div class="form-text">For their first login. Leave empty if they already have a FitNexus account.</div></div>
+        <div class="col-md-6" data-mode="staff" hidden><label class="form-label" for="trainerUser">Staff member</label>
+            <select class="form-select" id="trainerUser" name="user"></select>
+            <div class="form-text">Gym staff who don't have a trainer profile yet.</div></div>
         <div class="col-md-3"><label class="form-label" for="trainerYears">Years of experience</label>
             <input class="form-control" id="trainerYears" name="years_of_experience" type="number" min="0" max="80" value="0"></div>
         <div class="col-md-3"><label class="form-label" for="trainerSpecialties">Specialties</label>
             <input class="form-control" id="trainerSpecialties" name="specialties" maxlength="255" placeholder="Strength, Yoga"></div>
-        <div class="col-12"><label class="form-label" for="trainerBio">Bio</label>
-            <textarea class="form-control" id="trainerBio" name="bio" rows="2"></textarea></div>
+        <div class="col-md-6"><label class="form-label" for="trainerBio">Bio</label>
+            <input class="form-control" id="trainerBio" name="bio"></div>
     </div>
     <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save trainer</button>
         <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>

@@ -112,3 +112,78 @@ class MemberManagementAPITestCase(APITestCase):
         self.assertFalse(response.data["is_active"])
         self.assertFalse(GymMembership.objects.get(pk=gym_member.id).is_active)
         self.assertEqual(Membership.objects.get(pk=membership.id).status, "frozen")
+
+
+class RemoveMemberTests(APITestCase):
+    """DELETE /api/v1/members/<id>/ — soft remove (keeps history)."""
+
+    def setUp(self):
+        from datetime import date, time, timedelta
+
+        from apps.bookings.models import Booking
+        from apps.classes.models import ClassSession, ClassType
+        from apps.memberships.models import Membership, MembershipPlan
+        from apps.tenants.models import Gym
+
+        self.gym = Gym.objects.create(name="Ironclad", slug="ironclad", email="a@ironclad.example")
+        self.owner = User.objects.create_user(username="owner", email="owner@ironclad.example", password="x")
+        GymMembership.objects.create(gym=self.gym, user=self.owner, role="owner")
+        self.desk = User.objects.create_user(username="desk", email="desk@ironclad.example", password="x")
+        GymMembership.objects.create(gym=self.gym, user=self.desk, role="front_desk")
+        self.member = User.objects.create_user(username="m", email="m@ironclad.example", password="x")
+        self.role = GymMembership.objects.create(gym=self.gym, user=self.member, role="member")
+        plan = MembershipPlan.objects.create(gym=self.gym, name="M", price="10", billing_interval="monthly", duration_days=30)
+        self.membership = Membership.objects.create(
+            gym=self.gym, user=self.member, plan=plan, status="active",
+            start_date=date.today(), end_date=date.today() + timedelta(days=30),
+        )
+        ct = ClassType.objects.create(gym=self.gym, name="Yoga", default_duration_minutes=60, default_capacity=5)
+
+        def session(day):
+            return ClassSession.objects.create(gym=self.gym, class_type=ct, instructor=self.owner, date=day,
+                                               start_time=time(7), end_time=time(8), capacity=5)
+
+        self.future = Booking.objects.create(gym=self.gym, user=self.member, session=session(date.today() + timedelta(days=2)))
+        self.past = Booking.objects.create(gym=self.gym, user=self.member, session=session(date.today() - timedelta(days=2)),
+                                           status="attended")
+        self.url = f"/api/v1/members/{self.role.id}/"
+
+    def delete(self, who):
+        client = APIClient()
+        client.force_authenticate(user=who)
+        client.credentials(HTTP_HOST="ironclad.fitnexus.com")
+        return client.delete(self.url)
+
+    def test_owner_removes_member_softly(self):
+        self.assertEqual(self.delete(self.owner).status_code, 204)
+        self.role.refresh_from_db()
+        self.membership.refresh_from_db()
+        self.future.refresh_from_db()
+        self.past.refresh_from_db()
+        self.assertFalse(self.role.is_active)
+        self.assertEqual(self.membership.status, "cancelled")
+        self.assertEqual(self.future.status, "cancelled")
+        self.assertEqual(self.past.status, "attended")  # history kept
+        self.assertTrue(User.objects.filter(pk=self.member.pk).exists())  # account kept
+
+    def test_front_desk_cannot_remove(self):
+        self.assertEqual(self.delete(self.desk).status_code, 403)
+        self.role.refresh_from_db()
+        self.assertTrue(self.role.is_active)
+
+    def test_cannot_remove_staff_through_members_endpoint(self):
+        staff_role = GymMembership.objects.get(user=self.desk)
+        client = APIClient()
+        client.force_authenticate(user=self.owner)
+        client.credentials(HTTP_HOST="ironclad.fitnexus.com")
+        self.assertEqual(client.delete(f"/api/v1/members/{staff_role.id}/").status_code, 404)
+
+    def test_removed_member_can_be_restored(self):
+        self.delete(self.owner)
+        client = APIClient()
+        client.force_authenticate(user=self.owner)
+        client.credentials(HTTP_HOST="ironclad.fitnexus.com")
+        r = client.patch(self.url, {"is_active": True}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.role.refresh_from_db()
+        self.assertTrue(self.role.is_active)

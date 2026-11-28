@@ -79,14 +79,37 @@
         load();
     });
 
-    $("addTrainerButton").addEventListener("click", () => openForm($("trainerForm")));
+    $("addTrainerButton").addEventListener("click", () => { openForm($("trainerForm")); applyTrainerMode(); });
     $("addAvailabilityButton").addEventListener("click", () => openForm($("availabilityForm")));
+
+    // "New person" creates their login + trainer profile in one go;
+    // "Someone already on staff" just adds a profile to an existing staff account.
+    function trainerMode() {
+        return document.querySelector('input[name="trainerMode"]:checked').value;
+    }
+
+    function applyTrainerMode() {
+        const mode = trainerMode();
+        document.querySelectorAll("#trainerForm [data-mode]").forEach((el) => {
+            const on = el.dataset.mode === mode;
+            el.hidden = !on;
+            el.querySelectorAll("input, select").forEach((input) => { input.disabled = !on; });
+        });
+        $("trainerUser").required = mode === "staff";
+    }
+    document.querySelectorAll('input[name="trainerMode"]').forEach((el) => el.addEventListener("change", applyTrainerMode));
 
     $("trainerForm").addEventListener("submit", async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
-        if (await submit(form, "/api/v1/trainers/", util.formValues(form))) notice("Trainer added.");
+        const values = util.formValues(form);
+        delete values.trainerMode;
+        const url = trainerMode() === "new" ? "/api/v1/trainers/new-account/" : "/api/v1/trainers/";
+        if (await submit(form, url, values)) {
+            notice(trainerMode() === "new" ? `Trainer added. They can log in with ${values.email}.` : "Trainer added.");
+            applyTrainerMode();
+        }
     });
 
     $("availabilityForm").addEventListener("submit", async (event) => {

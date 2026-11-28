@@ -246,6 +246,13 @@
         return out;
     }
 
+    // YYYY-MM-DD in the user's own time zone (toISOString() would use UTC,
+    // which is "yesterday" in Pakistan between midnight and 5 am).
+    function localDate(d) {
+        d = d || new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     function showIf(element, show) {
         if (element) element.hidden = !show;
     }
@@ -288,7 +295,7 @@
     };
     window.FitNexus.util = {
         escapeHtml: escapeHtml, money: money, dateTime: dateTime, date: date, badge: badge, showMessage: showMessage,
-        rows: rows, fillSelect: fillSelect, formValues: formValues, toggle: showIf, time: time, roleIn: roleIn,
+        rows: rows, fillSelect: fillSelect, formValues: formValues, toggle: showIf, localDate: localDate, time: time, roleIn: roleIn,
         confirmClick: confirmClick
     };
 

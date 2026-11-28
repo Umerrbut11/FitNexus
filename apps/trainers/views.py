@@ -19,13 +19,16 @@ Soft-delete behavior is delegated to the model, matching the existing
 Attendance API pattern.
 """
 
-from rest_framework import viewsets
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.accounts.permissions import HasGymRole, IsResourceOwner
 from apps.core.permissions import IsTenantScoped
 from apps.trainers.models import Certification, Trainer, TrainerAvailability
 from apps.trainers.serializers import (
+    NewTrainerAccountSerializer,
     CertificationSerializer,
     TrainerAvailabilitySerializer,
     TrainerSerializer,
@@ -68,6 +71,14 @@ class TrainerViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(gym=self.request.tenant)
+
+    @action(detail=False, methods=["post"], url_path="new-account")
+    def new_account(self, request):
+        """Owner/manager: add a trainer by name + e-mail (creates the login if needed)."""
+        serializer = NewTrainerAccountSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        trainer = serializer.save()
+        return Response(TrainerSerializer(trainer, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class CertificationViewSet(viewsets.ModelViewSet):

@@ -219,6 +219,7 @@ class ManagedMemberSerializer(serializers.Serializer):
             "last_name": user.last_name,
             "is_active": gym_membership.is_active,
             "membership_id": str(membership.id) if membership else None,
+            "plan_id": str(membership.plan_id) if membership else None,  # so Edit can show the current plan
             "plan_name": membership.plan.name if membership else None,
             "status": membership.status if membership else None,
             "start_date": membership.start_date if membership else None,

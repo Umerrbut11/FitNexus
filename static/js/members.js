@@ -4,7 +4,8 @@
     const API = "/api/v1/members/";
     const PLANS_API = "/api/v1/memberships/plans/";
     const STAFF_ROLES = ["owner", "manager", "front_desk"];
-    const state = { members: [], plans: [], editingId: null };
+    const CAN_REMOVE = ["owner", "manager"];
+    const state = { members: [], plans: [], editingId: null, role: "" };
 
     const $ = (id) => document.getElementById(id);
 
@@ -59,10 +60,36 @@
                 <td>${badge(m.status, m.is_active)}</td>
                 <td>${escapeHtml(m.end_date || "—")}</td>
                 <td>${m.auto_renew ? "Yes" : "No"}</td>
-                <td class="text-end"><button class="btn btn-sm btn-outline-secondary" data-edit-member="${escapeHtml(m.membership_role_id)}">Edit</button></td>
+                <td class="text-end"><div class="d-inline-flex gap-1">
+                    <button class="btn btn-sm btn-outline-secondary" data-edit-member="${escapeHtml(m.membership_role_id)}">Edit</button>
+                    ${!CAN_REMOVE.includes(state.role) ? "" : m.is_active
+                        ? `<button class="btn btn-sm btn-outline-danger" data-remove-member="${escapeHtml(m.membership_role_id)}">Remove</button>`
+                        : `<button class="btn btn-sm btn-outline-success" data-restore-member="${escapeHtml(m.membership_role_id)}">Restore</button>`}
+                </div></td>
             </tr>`;
         }).join("");
         body.querySelectorAll("[data-edit-member]").forEach((button) => button.addEventListener("click", () => openEdit(button.dataset.editMember)));
+        body.querySelectorAll("[data-remove-member]").forEach((button) => button.addEventListener("click", () =>
+            window.FitNexus.util.confirmClick(button, () => removeMember(button.dataset.removeMember))));
+        body.querySelectorAll("[data-restore-member]").forEach((button) => button.addEventListener("click", () => restoreMember(button.dataset.restoreMember)));
+    }
+
+    // Remove = take the member out of this gym. Nothing is erased: their
+    // payments, bookings and visits stay; their membership and upcoming
+    // bookings are cancelled. "Restore" gives gym access back.
+    async function removeMember(id) {
+        const member = state.members.find((m) => m.membership_role_id === id);
+        const response = await apiFetch(API + id + "/", { method: "DELETE" });
+        if (!response.ok) { setStatus("", await window.FitNexus.api.errorText(response, "Could not remove the member.")); return; }
+        await loadMembers();
+        setStatus(`${member ? member.first_name + " " + member.last_name : "Member"} removed. Their membership and upcoming bookings were cancelled; their history is kept. Find them under "Inactive members" to restore.`);
+    }
+
+    async function restoreMember(id) {
+        const response = await apiFetch(API + id + "/", { method: "PATCH", body: JSON.stringify({ is_active: true }) });
+        if (!response.ok) { setStatus("", await window.FitNexus.api.errorText(response, "Could not restore the member.")); return; }
+        await loadMembers();
+        setStatus("Gym access restored. Use Edit to set their membership back to Active or give them a new plan.");
     }
 
     async function loadPlans() {
@@ -91,7 +118,7 @@
         $("memberForm").reset();
         $("memberIsActive").checked = true;
         $("memberStatus").value = "active";
-        $("memberStartDate").value = new Date().toISOString().slice(0, 10);
+        $("memberStartDate").value = window.FitNexus.util.localDate();
         $("memberEndDate").value = "";
         $("memberFormError").classList.add("d-none");
         $("passwordHint").textContent = "(8+ chars)";
@@ -105,7 +132,7 @@
         if (!duration) return;
         const d = new Date(start + "T00:00:00");
         d.setDate(d.getDate() + duration);
-        $("memberEndDate").value = d.toISOString().slice(0, 10);
+        $("memberEndDate").value = window.FitNexus.util.localDate(d);
     }
 
     function openAdd() {
@@ -171,6 +198,7 @@
 
     async function init() {
         const role = await resolveRole();
+        state.role = role;
         if (!STAFF_ROLES.includes(role)) {
             setStatus("Member management is available to Owner, Manager, and Front Desk users.", "You do not have permission to manage members.");
             $("addMemberButton").disabled = true;

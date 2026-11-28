@@ -64,7 +64,7 @@
     // this only warns early and hides the Book buttons.
     async function checkMembership() {
         if (state.role !== "member") return;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = util.localDate();
         const mine = await api.loadAll("/api/v1/memberships/members/").catch(() => []);
         state.hasActiveMembership = mine.some((m) => m.status === "active" && m.end_date >= today);
         $("membershipWarning").classList.toggle("d-none", state.hasActiveMembership);
@@ -92,7 +92,7 @@
                 (m) => `${`${m.first_name} ${m.last_name}`.trim() || m.email} — ${m.email}`, "Choose a member");
             const start = new Date();
             const end = new Date(start.getTime() + 14 * 86400000);
-            const response = await api.fetch(`/api/v1/classes/calendar/?status=scheduled&start_date=${start.toISOString().slice(0, 10)}&end_date=${end.toISOString().slice(0, 10)}`);
+            const response = await api.fetch(`/api/v1/classes/calendar/?status=scheduled&start_date=${util.localDate(start)}&end_date=${util.localDate(end)}`);
             const sessions = response.ok ? (await response.json()).sessions : [];
             util.fillSelect($("bookingSession"), sessions, (s) => s.id,
                 (s) => `${util.date(s.date)} ${util.time(s.start_time)} — ${s.class_type_name} (${s.instructor_name})`, "Choose a session");

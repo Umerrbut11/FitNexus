@@ -90,7 +90,16 @@ class ClassScheduleViewSet(AvailabilityLookupContextMixin, TenantScopedModelView
             except (TypeError, ValueError):
                 raise ValidationError({"until_date": "Must be in YYYY-MM-DD format."})
 
+        # Optional `location` for all the new sessions (schedules have no location
+        # of their own); checked first, then one UPDATE for all of them.
+        location = str(request.data.get("location") or "").strip()
+        if len(location) > 100:
+            raise ValidationError({"location": "At most 100 characters."})
         created = generate_sessions_for_schedule(schedule, until_date=until_date)
+        if location and created:
+            ClassSession.objects.filter(pk__in=[s.pk for s in created]).update(location=location)
+            for session in created:
+                session.location = location
 
         # Built explicitly here rather than relying on
         # AvailabilityLookupContextMixin (which only fires for the
