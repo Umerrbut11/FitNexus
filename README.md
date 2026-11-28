@@ -23,7 +23,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (525 tests)
+- Tests: `python manage.py test` (555 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -71,7 +71,7 @@ through `FitNexus.api.fetch` in `static/js/base.js`.
   workouts, analytics, reports, notifications, payments, dashboard, core)
 - `config/settings/` — `base.py`, `dev.py`, `staging.py`, `production.py`
 - `templates/`, `static/` — the server-rendered web app (`/login/` and the `/app/...` pages above)
-- `docs/` — [payments](docs/PAYMENTS.md), [security review](docs/SECURITY_REVIEW_2026-11-28.md),
+- `docs/` — [payments](docs/PAYMENTS.md), [security review](docs/SECURITY_REVIEW_2026-11-28.md), [test report](docs/TEST_REPORT_2026-11-28.md),
   older step notes in `docs/dev-notes/`
 
 ## Security notes
