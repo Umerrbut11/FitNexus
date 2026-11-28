@@ -8,6 +8,8 @@ email backend, etc.) should be hardcoded here.
 """
 
 from datetime import timedelta
+
+from celery.schedules import crontab
 from pathlib import Path
 
 import environ
@@ -247,6 +249,15 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+# Scheduled jobs (apps/notifications/tasks.py). Times use CELERY_TIMEZONE.
+CELERY_TIMEZONE = env("DJANGO_TIME_ZONE", default="UTC")
+CELERY_BEAT_SCHEDULE = {
+    "daily-reminders": {"task": "notifications.run_daily_jobs", "schedule": crontab(hour=8, minute=0)},
+    "send-emails": {"task": "notifications.send_pending_emails", "schedule": crontab(minute="*/5")},
+}
+
+# Public address of the site, used in links inside e-mails.
+SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000")
 
 # ---------------------------------------------------------------------------
 # Cache (Redis)

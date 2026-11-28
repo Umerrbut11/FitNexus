@@ -35,6 +35,14 @@ Tip: set `DJANGO_TIME_ZONE=Asia/Karachi` in `.env` so "today" on the server matc
 check-ins and notifications, and prints the Gym ID to type on the login page. Users: `owner@demo-gym.pk`, `manager@…`,
 `frontdesk@…`, `trainer@…`, `member1@…` … `member5@demo-gym.pk`. It refuses to run unless `DEBUG` is on.
 
+## Reminders and e-mails (scheduled jobs)
+- `python manage.py run_daily_jobs`: marks ended memberships as expired and sends reminders (membership ending in
+  7/3/1 days, class tomorrow, overdue bill). Each reminder is sent only once.
+- `python manage.py send_pending_emails`: sends waiting notification e-mails (in development they are printed in
+  the terminal instead of being sent).
+- In production Celery Beat runs them automatically (daily at 08:00 and every 5 minutes): start
+  `celery -A config worker` and `celery -A config beat`. Set `SITE_URL` in `.env` so e-mail links point to your site.
+
 ## Web app pages
 | Page | URL | Who can use it |
 |---|---|---|
