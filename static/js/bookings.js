@@ -51,6 +51,29 @@
         }
     }
 
+    // Members (and trainers) book themselves from the member-safe timetable.
+    function bookCell(c) {
+        if (c.my_booking_status === "confirmed") return util.badge("Booked", "success");
+        if (c.my_booking_status) return `<span class="small text-muted">${util.escapeHtml(LABEL[c.my_booking_status] || c.my_booking_status)} earlier</span>`;
+        if (c.spots_left <= 0) return util.badge("Full", "secondary");
+        return `<button class="btn btn-sm btn-dark" data-book="${util.escapeHtml(c.id)}">Book</button>`;
+    }
+
+    async function loadUpcoming() {
+        const response = await api.fetch("/api/v1/classes/upcoming/?days=14");
+        if (!response.ok) { error(await api.errorText(response, "Could not load the class timetable.")); return; }
+        const classes = await response.json();
+        util.rows($("upcomingBody"), classes, (c) => `
+            <tr>
+                <td>${util.escapeHtml(util.date(c.date))} · ${util.escapeHtml(util.time(c.start_time))}–${util.escapeHtml(util.time(c.end_time))}</td>
+                <td><strong>${util.escapeHtml(c.class_name)}</strong></td>
+                <td>${util.escapeHtml(c.instructor_name)}</td>
+                <td>${util.escapeHtml(c.location || "—")}</td>
+                <td>${util.escapeHtml(c.spots_left)} of ${util.escapeHtml(c.capacity)}</td>
+                <td class="text-end">${bookCell(c)}</td>
+            </tr>`, 6, "No classes open for booking in the next 14 days.");
+    }
+
     async function loadFormChoices() {
         try {
             const members = await api.loadAll("/api/v1/members/?active=true");
@@ -84,7 +107,20 @@
         load();
     });
 
-    document.addEventListener("click", (event) => {
+    document.addEventListener("click", async (event) => {
+        const book = event.target.closest("[data-book]");
+        if (book) {
+            book.disabled = true;
+            const response = await api.fetch("/api/v1/bookings/", {
+                method: "POST", body: JSON.stringify({ user: window.FitNexus.me.id, session: book.dataset.book }),
+            });
+            if (!response.ok) { error(await api.errorText(response, "Could not book this class.")); book.disabled = false; loadUpcoming(); return; }
+            util.showMessage($("pageError"), "");
+            notice("You're booked in. See you there!");
+            loadUpcoming();
+            load();
+            return;
+        }
         const close = event.target.closest("[data-close-form]");
         if (close) { util.toggle(close.closest("form"), false); return; }
         const button = event.target.closest("[data-status][data-id]");
@@ -96,6 +132,7 @@
             if (!response.ok) { error(await api.errorText(response, "Could not update the booking.")); return; }
             notice(`Booking marked ${LABEL[button.dataset.status].toLowerCase()}.`);
             load();
+            if (!isStaff()) loadUpcoming();
         };
         if (button.dataset.status === "cancelled") util.confirmClick(button, run); else run();
     });
@@ -106,6 +143,9 @@
         if (isStaff()) {
             util.toggle($("addBookingButton"), true);
             loadFormChoices();
+        } else {
+            util.toggle($("bookClassSection"), true);
+            loadUpcoming();
         }
         load();
     });

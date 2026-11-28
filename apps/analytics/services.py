@@ -37,7 +37,9 @@ from django.db.models.functions import Coalesce, ExtractHour, TruncDate, TruncMo
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.accounts.models import User
 from apps.attendance.models import CheckIn
+from apps.core.display import display_name
 from apps.bookings.models import Booking
 from apps.classes.models import ClassSession
 from apps.memberships.models import Membership, MembershipPlan, Payment, Transaction
@@ -64,6 +66,14 @@ _MRR_INTERVAL_DIVISOR = {
     MembershipPlan.BillingInterval.SEMI_ANNUAL: 6,
     MembershipPlan.BillingInterval.ANNUAL: 12,
 }
+
+
+def _display_names(user_ids) -> dict:
+    """One query: {user_id: "First Last" (or email)} for the charts' labels."""
+    ids = {i for i in user_ids if i is not None}
+    if not ids:
+        return {}
+    return {u.id: display_name(u) for u in User.objects.filter(id__in=ids).only("id", "first_name", "last_name", "email")}
 
 
 def resolve_period(request) -> Period:
@@ -251,7 +261,7 @@ def get_expiring_memberships(gym, days_ahead: int = 7) -> list[dict]:
         {
             "membership_id": str(m.id),
             "user_id": m.user_id,
-            "user_name": m.user.username,
+            "user_name": display_name(m.user),
             "plan_name": m.plan.name,
             "end_date": m.end_date,
             "days_remaining": (m.end_date - today).days,
@@ -360,7 +370,7 @@ def get_pending_payments(gym) -> list[dict]:
         {
             "payment_id": str(p.id),
             "user_id": p.membership.user_id,
-            "user_name": p.membership.user.username,
+            "user_name": display_name(p.membership.user),
             "amount_due": p.amount_due,
             "currency": p.currency,
             "status": p.status,
@@ -395,10 +405,13 @@ def get_attendance_analytics(gym, period: Period) -> dict:
     )
 
     most_active_members = list(
-        check_ins.values("user_id", user_name=F("user__username"))
+        check_ins.values("user_id")
         .annotate(check_in_count=Count("id"))
         .order_by("-check_in_count")[:10]
     )
+    names = _display_names(row["user_id"] for row in most_active_members)
+    for row in most_active_members:
+        row["user_name"] = names.get(row["user_id"], "")
 
     total_check_ins = check_ins.count()
     distinct_attendees = check_ins.values("user_id").distinct().count()
@@ -482,7 +495,7 @@ def get_trainer_analytics(gym, period: Period, trainer: Trainer | None = None) -
     sessions = sessions.annotate(confirmed_bookings=_confirmed_bookings_per_session())
 
     per_trainer = list(
-        sessions.values(trainer_user_id=F("instructor_id"), trainer_name=F("instructor__username"))
+        sessions.values(trainer_user_id=F("instructor_id"))
         .annotate(
             sessions_conducted=Count("id", filter=Q(status=ClassSession.Status.COMPLETED)),
             confirmed_bookings=Sum("confirmed_bookings"),
@@ -499,7 +512,9 @@ def get_trainer_analytics(gym, period: Period, trainer: Trainer | None = None) -
     )
 
     start_dt, end_dt = period_to_datetime_range(period)
+    names = _display_names(row["trainer_user_id"] for row in per_trainer)
     for row in per_trainer:
+        row["trainer_name"] = names.get(row["trainer_user_id"], "")
         row["clients_reached"] = (
             CheckIn.objects.for_tenant(gym)
             .filter(checked_in_at__range=[start_dt, end_dt], booking__session__instructor_id=row["trainer_user_id"])
@@ -575,8 +590,12 @@ def get_workout_analytics(gym, period: Period, trainer: Trainer | None = None) -
     }
 
     if trainer is None:
-        result["plans_by_trainer"] = list(
-            plans.values(trainer_name=F("created_by__user__username")).annotate(count=Count("id")).order_by("-count")
+        by_trainer = list(
+            plans.values("created_by__user_id").annotate(count=Count("id")).order_by("-count")
         )
+        names = _display_names(row["created_by__user_id"] for row in by_trainer)
+        result["plans_by_trainer"] = [
+            {"trainer_name": names.get(row["created_by__user_id"], ""), "count": row["count"]} for row in by_trainer
+        ]
 
     return result

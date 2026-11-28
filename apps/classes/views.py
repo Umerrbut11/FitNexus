@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
@@ -8,9 +9,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import HasGymRole
+from apps.bookings.models import Booking
 from apps.classes.models import ClassSchedule, ClassSession, ClassType
 from apps.classes.serializers import ClassScheduleSerializer, ClassSessionSerializer, ClassTypeSerializer
 from apps.classes.services import build_availability_lookup, generate_sessions_for_schedule
+from apps.core.display import display_name
 from apps.core.permissions import IsTenantScoped
 
 # A calendar view is meant for a bounded window (a month, a few weeks)
@@ -185,3 +188,67 @@ class CalendarView(APIView):
             return date.fromisoformat(value)
         except ValueError:
             raise ValidationError({field_name: "Must be in YYYY-MM-DD format."})
+
+
+UPCOMING_DEFAULT_DAYS = 14
+UPCOMING_MAX_DAYS = 30
+
+
+class UpcomingClassesView(APIView):
+    """
+    GET /api/v1/classes/upcoming/?days=14 — the timetable members may see, so
+    they can book themselves (bookings already allow a member to book for
+    themselves; this was the missing read side).
+
+    Deliberately small: only SCHEDULED sessions that have not started yet,
+    at the caller's own gym, for at most 30 days. Shows the class name, time,
+    instructor's display name, location, capacity, spots left and the
+    caller's OWN booking for each session. It never shows notes, user ids or
+    anyone else's bookings. Any active role at the gym may call it.
+    """
+
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsTenantScoped,
+        HasGymRole("owner", "manager", "front_desk", "trainer", "member"),
+    ]
+
+    def get(self, request):
+        try:
+            days = int(request.query_params.get("days", UPCOMING_DEFAULT_DAYS))
+        except ValueError:
+            raise ValidationError({"days": "days must be a whole number."}) from None
+        if not 1 <= days <= UPCOMING_MAX_DAYS:
+            raise ValidationError({"days": f"days must be between 1 and {UPCOMING_MAX_DAYS}."})
+
+        now = timezone.localtime()
+        today = now.date()
+        mine = Booking.objects.filter(session=OuterRef("pk"), user=request.user)
+        sessions = (
+            ClassSession.objects.for_tenant(request.tenant)
+            .filter(status=ClassSession.Status.SCHEDULED, date__range=[today, today + timedelta(days=days)])
+            .filter(Q(date__gt=today) | Q(start_time__gt=now.time()))
+            .select_related("class_type", "instructor")
+            .annotate(
+                confirmed=Count("bookings", filter=Q(bookings__status=Booking.Status.CONFIRMED)),
+                my_booking_id=Subquery(mine.values("id")[:1]),
+                my_booking_status=Subquery(mine.values("status")[:1]),
+            )
+            .order_by("date", "start_time")
+        )
+        return Response([
+            {
+                "id": str(s.id),
+                "class_name": s.class_type.name,
+                "date": s.date,
+                "start_time": s.start_time,
+                "end_time": s.end_time,
+                "instructor_name": display_name(s.instructor),
+                "location": s.location,
+                "capacity": s.capacity,
+                "spots_left": max(0, s.capacity - s.confirmed),
+                "my_booking_id": str(s.my_booking_id) if s.my_booking_id else None,
+                "my_booking_status": s.my_booking_status,
+            }
+            for s in sessions
+        ])

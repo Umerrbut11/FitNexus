@@ -51,9 +51,14 @@ payment, fake Easypaisa "status=0000" redirect, cross-gym verify. See `docs/PAYM
 - New read-only endpoint `GET /api/v1/tenants/staff/` (owner, manager, front desk only; this gym only) for the
   page pickers. Tests: `apps/core/test_web_pages.py`.
 
+- Member self-booking: `GET /api/v1/classes/upcoming/` (any active role, own gym only) lists only scheduled,
+  not-yet-started sessions for up to 30 days with spots left and the caller's OWN booking; no notes, user ids or
+  other people's bookings. Tests: `apps/classes/test_upcoming.py` (7).
+- Analytics charts now label people by full name (or email) instead of login username.
+  Tests: `apps/analytics/test_display_names.py`.
+
 ## Still open (decide / do later)
 - Dev-only tools with advisories: pytest 8.3.4, black 24.10.0 (not deployed; upgrade when convenient).
 - Add a Content-Security-Policy header before going public (Bootstrap is loaded from a CDN, so the policy must allow it).
-- Members cannot see the class timetable (classes API is staff-only), so they cannot book themselves from the web
-  app yet. Needs a decision: a member-safe "upcoming classes" endpoint.
-- Analytics "most active members" / "trainers" show usernames rather than full names (in `apps/analytics`).
+- Note: a member does not need an active membership to book a class (existing rule in `apps/bookings`); decide
+  whether booking should require one.

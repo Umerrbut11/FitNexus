@@ -122,7 +122,7 @@
         if (!(await window.FitNexus.ready)) return;
         state.role = await auth.resolveRole();
         if (!util.roleIn(state.role, STAFF)) {
-            error("The class timetable is managed by gym staff. Your bookings are on the Bookings page.");
+            error("The timetable is managed by gym staff. To book a class, open the Bookings page.");
             util.rows($("sessionsBody"), [], () => "", 8, "Not available for your role.");
             util.rows($("typesBody"), [], () => "", 4, "Not available for your role.");
             return;
