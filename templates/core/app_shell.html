@@ -27,6 +27,18 @@
             </div>
 
             <div class="alert alert-danger d-none" role="alert" data-dashboard-error></div>
+            <div class="alert alert-success" id="welcomeBox" hidden>
+                <h2 class="h5">Your gym is ready!</h2>
+                <p class="mb-2">Your Gym ID is <code id="welcomeGymId"></code>. Keep it: on this computer you type it on the
+                    sign-in page (on the live site the gym's web address does this instead).</p>
+                <strong>Next steps</strong>
+                <ol class="mb-0">
+                    <li>Add your membership plans on <a href="{% url 'memberships-page' %}">Memberships</a>.</li>
+                    <li>Add your staff on <a href="{% url 'team-page' %}">Team</a>.</li>
+                    <li>Add your members on <a href="{% url 'members-page' %}">Members</a>.</li>
+                    <li>Set your phone, address and payment options in <a href="/app/settings/">Settings</a>.</li>
+                </ol>
+            </div>
 
             <section class="row g-3" aria-label="Dashboard metrics">
                 <div class="col-12 col-md-6 col-xl-3" id="members">

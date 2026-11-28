@@ -177,6 +177,10 @@
     async function loadDashboard() {
         // base.js checks the login (and redirects if needed) before this runs.
         if (!(await window.FitNexus.ready)) return;
+        if (new URLSearchParams(window.location.search).get("welcome") === "1") {
+            document.getElementById("welcomeGymId").textContent = window.FitNexus.auth.getTenantId() || "";
+            document.getElementById("welcomeBox").hidden = false;
+        }
 
         let role;
 

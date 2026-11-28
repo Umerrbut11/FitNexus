@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.accounts.views import LoginView, LogoutView, RefreshView, RegistrationView
+from apps.accounts.signup import SignupView
 from apps.accounts.web_auth_views import WebLoginView, WebLogoutView, WebRefreshView, WebSessionView
 
 urlpatterns = [
@@ -13,4 +14,5 @@ urlpatterns = [
     path("web/refresh/", WebRefreshView.as_view(), name="web-auth-refresh"),
     path("web/logout/", WebLogoutView.as_view(), name="web-auth-logout"),
     path("web/session/", WebSessionView.as_view(), name="web-auth-session"),
+    path("web/signup/", SignupView.as_view(), name="web-auth-signup"),
 ]

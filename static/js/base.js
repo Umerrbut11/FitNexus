@@ -15,7 +15,7 @@
     "use strict";
 
     const urls = (window.FitNexus && window.FitNexus.urls) || {};
-    const KEYS = { email: "fitnexus.email", tenantId: "fitnexus.tenantId", role: "fitnexus.gymRole" };
+    const KEYS = { email: "fitnexus.email", tenantId: "fitnexus.tenantId", role: "fitnexus.gymRole", gymName: "fitnexus.gymName" };
     // Keys used by the old token-in-storage login: removed on sight.
     const LEGACY_KEYS = ["fitnexus.access", "fitnexus.refresh"];
 
@@ -113,8 +113,12 @@
             if (data.detail) return String(data.detail);
             const first = Object.keys(data)[0];
             if (first) {
-                const value = Array.isArray(data[first]) ? data[first][0] : data[first];
-                return first === "non_field_errors" ? String(value) : first + ": " + String(value);
+                const value = String(Array.isArray(data[first]) ? data[first][0] : data[first]);
+                // Only name the field when the message itself doesn't say what is wrong.
+                const generic = /^(This field|Ensure|Enter a valid|A valid|Invalid|"?[^ ]+"? is not a valid)/i.test(value);
+                if (first === "non_field_errors" || first === "detail" || !generic) return value;
+                const label = first.replace(/_id$/, "").replace(/_/g, " ");
+                return label.charAt(0).toUpperCase() + label.slice(1) + ": " + value;
             }
         } catch (_) { /* not JSON */ }
         return fallback;
@@ -140,11 +144,13 @@
     // ---------- session ----------
     async function resolveRole() {
         const cached = String(read(KEYS.role) || "").toLowerCase();
-        if (cached) return cached;
+        if (cached && read(KEYS.gymName)) return cached;
         const response = await apiFetch("/api/v1/tenants/me/");
         if (!response.ok) return "";
-        const role = String((await response.json()).role || "").toLowerCase();
+        const gym = await response.json();
+        const role = String(gym.role || "").toLowerCase();
         store(KEYS.role, role);
+        store(KEYS.gymName, gym.name);
         return role;
     }
 
@@ -346,7 +352,14 @@
         const tenantId = read(KEYS.tenantId);
         if (tenantTarget && tenantId) tenantTarget.textContent = tenantId;
         if (document.querySelector(".app-sidebar")) {
-            resolveRole().then(applyRoleNav).catch(function () { /* keep full menu */ });
+            resolveRole().then(function (role) {
+                applyRoleNav(role);
+                const gymName = read(KEYS.gymName);
+                if (tenantTarget && gymName) {
+                    tenantTarget.textContent = gymName;
+                    tenantTarget.title = "Gym ID: " + (read(KEYS.tenantId) || "");
+                }
+            }).catch(function () { /* keep full menu */ });
         }
         return true;
     });

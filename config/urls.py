@@ -22,7 +22,7 @@ from apps.accounts.password_reset import (
     ResetCompleteView,
     ResetSentView,
 )
-from apps.accounts.web_views import LoginPageView
+from apps.accounts.web_views import LoginPageView, SignupPageView
 from apps.core.views import (
     app_shell,
     attendance_page,
@@ -148,6 +148,8 @@ urlpatterns = [
         LoginPageView.as_view(),
         name="web-login",
     ),
+
+    path("signup/", SignupPageView.as_view(), name="web-signup"),
 
     # Forgot password (apps/accounts/password_reset.py).
     path("password-reset/", RequestResetView.as_view(), name="password-reset"),

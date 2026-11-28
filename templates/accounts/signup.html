@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Create your gym | FitNexus{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}flex-grow-1{% endblock %}
+{% block content %}
+<div class="login-shell">
+    <div class="login-card" style="max-width: 640px">
+        <div class="login-brand">
+            <div class="login-brand-mark">F</div>
+            <div>
+                <div class="login-brand-name">FitNexus</div>
+                <div class="login-brand-subtitle">Fitness Business Management</div>
+            </div>
+        </div>
+        <h1 class="h3 fw-bold mb-1">Create your gym's account</h1>
+        <p class="text-secondary">You'll be the owner. You can add your staff and members after this.</p>
+        <div id="signupError" class="alert alert-danger d-none" role="alert"></div>
+        <form id="signupForm" novalidate>
+            <h2 class="h6 text-uppercase text-secondary mt-3">You</h2>
+            <div class="row g-3">
+                <div class="col-sm-6"><label class="form-label" for="first_name">First name</label>
+                    <input class="form-control" id="first_name" name="first_name" required autocomplete="given-name"></div>
+                <div class="col-sm-6"><label class="form-label" for="last_name">Last name</label>
+                    <input class="form-control" id="last_name" name="last_name" autocomplete="family-name"></div>
+                <div class="col-sm-6"><label class="form-label" for="email">Email (your login)</label>
+                    <input class="form-control" id="email" name="email" type="email" required autocomplete="email"></div>
+                <div class="col-sm-6"><label class="form-label" for="password">Password</label>
+                    <input class="form-control" id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
+                    <div class="form-text">At least 10 characters.</div></div>
+            </div>
+            <h2 class="h6 text-uppercase text-secondary mt-4">Your gym</h2>
+            <div class="row g-3">
+                <div class="col-sm-6"><label class="form-label" for="gym_name">Gym name</label>
+                    <input class="form-control" id="gym_name" name="gym_name" required maxlength="150" placeholder="Iron Gym Multan"></div>
+                <div class="col-sm-6"><label class="form-label" for="gym_slug">Web address</label>
+                    <div class="input-group"><input class="form-control" id="gym_slug" name="gym_slug" required maxlength="50"
+                        pattern="[a-z0-9]+(-[a-z0-9]+)*"><span class="input-group-text">.fitnexus.app</span></div>
+                    <div class="form-text">Lowercase letters, numbers and hyphens.</div></div>
+                <div class="col-sm-6"><label class="form-label" for="gym_phone">Phone</label>
+                    <input class="form-control" id="gym_phone" name="gym_phone" maxlength="20" placeholder="0300 1234567"></div>
+                <div class="col-sm-6"><label class="form-label" for="gym_city">City</label>
+                    <input class="form-control" id="gym_city" name="gym_city" maxlength="100" placeholder="Multan"></div>
+            </div>
+            <button id="signupButton" class="btn btn-dark btn-lg w-100 mt-4" type="submit">Create gym</button>
+        </form>
+        <div class="login-footer-note">Already have an account? <a href="{% url 'web-login' %}">Sign in</a></div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/signup.js' %}"></script>{% endblock %}
