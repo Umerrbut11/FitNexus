@@ -311,8 +311,8 @@
     const NAV_BY_ROLE = {
         owner: null, // everything
         manager: null,
-        front_desk: ["dashboard", "members", "classes", "bookings", "attendance", "memberships", "payments", "reports", "team", "notifications"],
-        trainer: ["dashboard", "trainers", "classes", "bookings", "reports", "notifications"],
+        front_desk: ["dashboard", "members", "classes", "bookings", "attendance", "memberships", "payments", "reports", "team", "workouts", "notifications"],
+        trainer: ["dashboard", "trainers", "classes", "bookings", "workouts", "reports", "notifications"],
         member: ["dashboard", "bookings", "attendance", "memberships", "payments", "notifications"],
     };
     const NAV_LABEL_BY_ROLE = {

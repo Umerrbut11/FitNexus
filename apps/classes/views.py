@@ -70,6 +70,27 @@ class ClassScheduleViewSet(AvailabilityLookupContextMixin, TenantScopedModelView
     queryset = ClassSchedule.objects.select_related("class_type", "instructor")
     serializer_class = ClassScheduleSerializer
 
+    @action(detail=True, methods=["post"], url_path="stop")
+    def stop(self, request, pk=None):
+        """
+        Stop a weekly class: the schedule is switched off, ends today, and its
+        future sessions are cancelled (their bookings cancelled and members told).
+        Past sessions are kept as history.
+        """
+        schedule = self.get_object()
+        today = timezone.localdate()
+        schedule.is_active = False
+        if schedule.recurrence_end_date is None or schedule.recurrence_end_date > today:
+            schedule.recurrence_end_date = max(today, schedule.recurrence_start_date)
+        schedule.save(update_fields=["is_active", "recurrence_end_date", "updated_at"])
+        cancelled = 0
+        for session in ClassSession.objects.filter(schedule=schedule, date__gt=today, status=ClassSession.Status.SCHEDULED):
+            session.status = ClassSession.Status.CANCELLED
+            session.save(update_fields=["status", "updated_at"])
+            cancel_session_bookings(session, "Weekly class stopped by the gym")
+            cancelled += 1
+        return Response({"cancelled_sessions": cancelled, "schedule": ClassScheduleSerializer(schedule, context={"request": request}).data})
+
     @action(detail=True, methods=["post"], url_path="generate-sessions")
     def generate_sessions(self, request, pk=None):
         """
@@ -113,9 +134,45 @@ class ClassScheduleViewSet(AvailabilityLookupContextMixin, TenantScopedModelView
         return Response({"created_count": len(created), "sessions": serializer.data}, status=201)
 
 
+def cancel_session_bookings(session, reason: str) -> int:
+    """
+    Added 2026-11-28: when a class is cancelled, its confirmed bookings are
+    cancelled too and each booked member is told (in-app + e-mail). Before,
+    bookings stayed "confirmed" and nobody was told.
+    """
+    from apps.notifications.models import Notification, NotificationDelivery
+    from apps.notifications.services import create_notification
+
+    now = timezone.now()
+    count = 0
+    bookings = Booking.objects.filter(session=session, status=Booking.Status.CONFIRMED).select_related("user")
+    for booking in bookings:
+        booking.status = Booking.Status.CANCELLED
+        booking.cancelled_at = now
+        booking.cancellation_reason = reason
+        booking.save(update_fields=["status", "cancelled_at", "cancellation_reason", "updated_at"])
+        create_notification(
+            session.gym, booking.user, Notification.EventType.CLASS_CANCELLED,
+            f"Cancelled: {session.class_type.name} on {session.date:%d %b} at {session.start_time:%H:%M}",
+            body=f"Sorry, {session.class_type.name} on {session.date:%A %d %b} at {session.start_time:%H:%M} "
+                 f"has been cancelled. Your booking has been cancelled; you can book another class.",
+            action_url="/app/bookings/", action_label="Book another class", priority=Notification.Priority.HIGH,
+            metadata={"session_id": str(session.id), "booking_id": str(booking.id)},
+            channels=(NotificationDelivery.Channel.IN_APP, NotificationDelivery.Channel.EMAIL),
+        )
+        count += 1
+    return count
+
+
 class ClassSessionViewSet(AvailabilityLookupContextMixin, TenantScopedModelViewSet):
     queryset = ClassSession.objects.select_related("class_type", "instructor")
     serializer_class = ClassSessionSerializer
+
+    def perform_update(self, serializer):
+        was = serializer.instance.status
+        session = serializer.save()
+        if was != ClassSession.Status.CANCELLED and session.status == ClassSession.Status.CANCELLED:
+            cancel_session_bookings(session, "Class cancelled by the gym")
 
 
 class CalendarView(APIView):

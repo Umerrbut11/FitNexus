@@ -102,6 +102,12 @@ class WorkoutPlanExerciseSerializer(serializers.ModelSerializer):
 
 class WorkoutPlanSerializer(serializers.ModelSerializer):
     exercises = WorkoutPlanExerciseSerializer(many=True, read_only=True)
+    created_by_name = serializers.SerializerMethodField()
+
+    def get_created_by_name(self, plan) -> str:
+        from apps.core.display import display_name
+
+        return display_name(plan.created_by.user) if plan.created_by_id else ""
 
     class Meta:
         model = WorkoutPlan
@@ -110,6 +116,7 @@ class WorkoutPlanSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "created_by",
+            "created_by_name",
             "difficulty_level",
             "is_active",
             "exercises",

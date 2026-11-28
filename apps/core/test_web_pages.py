@@ -18,6 +18,7 @@ PAGES = [
     ("notifications-page", "Notifications", "js/notifications.js"),
     ("team-page", "Team", "js/team.js"),
     ("settings-page", "Settings", "js/settings.js"),
+    ("workouts-page", "Workouts", "js/workouts.js"),
 ]
 
 

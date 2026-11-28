@@ -6,7 +6,7 @@
     const $ = (id) => document.getElementById(id);
     const STAFF = ["owner", "manager", "trainer", "front_desk"];
     const INSTRUCTOR_ROLES = ["owner", "manager", "trainer"];
-    const state = { role: "", types: [], sessions: [] };
+    const state = { role: "", types: [], sessions: [], instructors: [] };
     const STATUS_TONE = { scheduled: "primary", cancelled: "danger", completed: "secondary" };
 
     function error(message) { util.showMessage($("pageError"), message, true); }
@@ -31,8 +31,10 @@
                 <td>${util.escapeHtml(s.location || "—")}</td>
                 <td>${util.escapeHtml(s.capacity)}</td>
                 <td>${util.badge(s.status, STATUS_TONE[s.status])}</td>
-                <td class="text-end">${canCancel && s.status === "scheduled"
-                    ? `<button class="btn btn-sm btn-outline-danger" data-cancel-session="${util.escapeHtml(s.id)}">Cancel</button>` : ""}</td>
+                <td class="text-end"><div class="d-inline-flex gap-1">${s.status === "scheduled"
+                    ? `<button class="btn btn-sm btn-outline-secondary" data-edit-session="${util.escapeHtml(s.id)}">Edit</button>` : ""}
+                    ${canCancel && s.status === "scheduled"
+                    ? `<button class="btn btn-sm btn-outline-danger" data-cancel-session="${util.escapeHtml(s.id)}">Cancel</button>` : ""}</div></td>
             </tr>`, 8, "No sessions in this period.");
         $("sessionCount").textContent = `${state.sessions.length} session(s)`;
     }
@@ -60,11 +62,51 @@
             people = [{ user_id: me.id, name: `${me.first_name} ${me.last_name}`.trim() || me.email }];
         }
         util.fillSelect($("sessionInstructor"), people, (p) => p.user_id, (p) => p.name, "Choose an instructor");
+        util.fillSelect($("editInstructor"), people, (p) => p.user_id, (p) => p.name);
+        state.instructors = people;
+    }
+
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+    async function loadSchedules() {
+        const schedules = await api.loadAll("/api/v1/classes/schedules/");
+        const canStop = util.roleIn(state.role, ["owner", "manager"]);
+        schedules.sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.day_of_week - b.day_of_week);
+        util.rows($("schedulesBody"), schedules, (w) => `
+            <tr class="${w.is_active ? "" : "text-muted"}">
+                <td><strong>${util.escapeHtml(w.class_type_name)}</strong></td>
+                <td>${DAYS[w.day_of_week]}</td>
+                <td>${util.escapeHtml(util.time(w.start_time))} (${w.duration_minutes} min)</td>
+                <td>${util.escapeHtml(w.instructor_name)}</td>
+                <td>${util.escapeHtml(util.date(w.recurrence_start_date))}</td>
+                <td>${w.recurrence_end_date ? util.escapeHtml(util.date(w.recurrence_end_date)) : "No end date"}</td>
+                <td>${w.is_active ? util.badge("Running", "success") : util.badge("Stopped", "secondary")}</td>
+                <td class="text-end">${canStop && w.is_active ? `<button class="btn btn-sm btn-outline-danger" data-stop-schedule="${util.escapeHtml(w.id)}">Stop</button>` : ""}</td>
+            </tr>`, 8, "No weekly classes. Tick 'Repeat every week' when adding a session.");
+    }
+
+    function openEdit(id) {
+        const s = state.sessions.find((x) => x.id === id);
+        if (!s) return;
+        if (!(state.instructors || []).some((p) => p.user_id === s.instructor)) {
+            $("editInstructor").insertAdjacentHTML("beforeend", `<option value="${util.escapeHtml(s.instructor)}">${util.escapeHtml(s.instructor_name)}</option>`);
+        }
+        $("editId").value = s.id;
+        $("editTitle").textContent = `Change: ${s.class_type_name}, ${util.date(s.date)}`;
+        $("editDate").value = s.date;
+        $("editStart").value = util.time(s.start_time);
+        $("editEnd").value = util.time(s.end_time);
+        $("editInstructor").value = s.instructor;
+        $("editLocation").value = s.location || "";
+        $("editCapacity").value = s.capacity;
+        ["sessionForm", "typeForm"].forEach((f) => util.toggle($(f), false));
+        util.toggle($("editForm"), true);
+        $("editForm").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     async function load() {
         try {
-            await Promise.all([loadSessions(), loadTypes()]);
+            await Promise.all([loadSessions(), loadTypes(), loadSchedules()]);
         } catch (e) {
             error(e.message);
         }
@@ -189,9 +231,38 @@
     $("rangeSelect").addEventListener("change", () => loadSessions().catch((e) => error(e.message)));
     $("statusSelect").addEventListener("change", () => loadSessions().catch((e) => error(e.message)));
 
+    $("editForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const body = util.formValues(form);
+        body.location = $("editLocation").value.trim();
+        const response = await api.fetch(`/api/v1/classes/sessions/${encodeURIComponent($("editId").value)}/`, {
+            method: "PATCH", body: JSON.stringify(body),
+        });
+        if (!response.ok) { error(await api.errorText(response, "Could not save the changes.")); return; }
+        util.showMessage($("pageError"), "");
+        util.toggle(form, false);
+        notice("Class updated.");
+        loadSessions();
+    });
+
     document.addEventListener("click", (event) => {
         const close = event.target.closest("[data-close-form]");
         if (close) { util.toggle(close.closest("form"), false); return; }
+        const edit = event.target.closest("[data-edit-session]");
+        if (edit) { openEdit(edit.dataset.editSession); return; }
+        const stop = event.target.closest("[data-stop-schedule]");
+        if (stop) {
+            util.confirmClick(stop, async () => {
+                const response = await api.fetch(`/api/v1/classes/schedules/${encodeURIComponent(stop.dataset.stopSchedule)}/stop/`, { method: "POST" });
+                if (!response.ok) { error(await api.errorText(response, "Could not stop the weekly class.")); return; }
+                const data = await response.json();
+                notice(`Weekly class stopped. ${data.cancelled_sessions} upcoming session(s) cancelled; booked members were told.`);
+                load();
+            });
+            return;
+        }
         const button = event.target.closest("[data-cancel-session]");
         if (!button) return;
         util.confirmClick(button, async () => {
@@ -199,7 +270,7 @@
                 method: "PATCH", body: JSON.stringify({ status: "cancelled" }),
             });
             if (!response.ok) { error(await api.errorText(response, "Could not cancel the session.")); return; }
-            notice("Session cancelled.");
+            notice("Session cancelled. Anyone booked has been told and their booking cancelled.");
             loadSessions();
         });
     });
@@ -211,6 +282,7 @@
             error("The timetable is managed by gym staff. To book a class, open the Bookings page.");
             util.rows($("sessionsBody"), [], () => "", 8, "Not available for your role.");
             util.rows($("typesBody"), [], () => "", 4, "Not available for your role.");
+            util.rows($("schedulesBody"), [], () => "", 8, "Not available for your role.");
             return;
         }
         util.toggle($("addSessionButton"), true);

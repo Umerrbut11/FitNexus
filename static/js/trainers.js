@@ -20,13 +20,20 @@
             .join("<br>");
     }
 
+    function certText(c) {
+        const today = util.localDate();
+        const expired = c.expiry_date && c.expiry_date < today;
+        const until = c.expiry_date ? ` <span class="small ${expired ? "text-danger" : "text-muted"}">(${expired ? "expired" : "until"} ${util.escapeHtml(util.date(c.expiry_date))})</span>` : "";
+        return util.escapeHtml(c.name) + until;
+    }
+
     function render() {
         util.rows($("trainersBody"), state.trainers, (t) => `
             <tr>
                 <td><strong>${util.escapeHtml(t.user_name)}</strong><div class="small text-muted">${util.escapeHtml(t.user_email)}</div></td>
                 <td>${util.escapeHtml(t.specialties || "—")}</td>
                 <td>${util.escapeHtml(t.years_of_experience)} yrs</td>
-                <td>${t.certifications.length ? t.certifications.map((c) => util.escapeHtml(c.name)).join("<br>") : '<span class="text-muted">None</span>'}</td>
+                <td>${t.certifications.length ? t.certifications.map(certText).join("<br>") : '<span class="text-muted">None</span>'}</td>
                 <td class="small">${availabilityText(t.availability_slots)}</td>
                 <td>${t.is_active ? util.badge("Active", "success") : util.badge("Inactive", "secondary")}</td>
                 <td class="text-end">${canManage()
@@ -35,6 +42,7 @@
             </tr>`, 7, "No trainers yet.");
         $("trainersStatus").textContent = `${state.trainers.length} trainer(s).`;
         util.fillSelect($("availabilityTrainer"), state.trainers, (t) => t.id, (t) => t.user_name, "Choose a trainer");
+        util.fillSelect($("certTrainer"), state.trainers, (t) => t.id, (t) => t.user_name, "Choose a trainer");
         const taken = new Set(state.trainers.map((t) => t.user));
         util.fillSelect($("trainerUser"), state.staff.filter((s) => !taken.has(s.user_id)),
             (s) => s.user_id, (s) => `${s.name} (${s.role.replace("_", " ")})`, "Choose a staff member");
@@ -51,7 +59,7 @@
     }
 
     function openForm(form) {
-        ["trainerForm", "availabilityForm"].forEach((id) => util.toggle($(id), $(id) === form));
+        ["trainerForm", "availabilityForm", "certForm"].forEach((id) => util.toggle($(id), $(id) === form));
         form.querySelector("select, input")?.focus();
     }
 
@@ -81,6 +89,14 @@
 
     $("addTrainerButton").addEventListener("click", () => { openForm($("trainerForm")); applyTrainerMode(); });
     $("addAvailabilityButton").addEventListener("click", () => openForm($("availabilityForm")));
+    $("addCertButton").addEventListener("click", () => openForm($("certForm")));
+
+    $("certForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        if (await submit(form, "/api/v1/certifications/", util.formValues(form))) notice("Certification added.");
+    });
 
     // "New person" creates their login + trainer profile in one go;
     // "Someone already on staff" just adds a profile to an existing staff account.
@@ -124,6 +140,7 @@
         state.role = await auth.resolveRole();
         util.toggle($("addTrainerButton"), canManage());
         util.toggle($("addAvailabilityButton"), canManage());
+        util.toggle($("addCertButton"), canManage());
         if (!util.roleIn(state.role, ["owner", "manager", "trainer"])) {
             error("Trainer profiles are visible to owners, managers and trainers.");
             util.rows($("trainersBody"), [], () => "", 7, "Not available for your role.");

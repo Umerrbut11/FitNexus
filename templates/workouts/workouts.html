@@ -1,0 +1,53 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block description %}Workout plans written by your trainers, and the exercise library they use.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-outline-dark" id="addExerciseButton" hidden><i class="bi bi-plus-lg me-1"></i>New exercise</button>
+<button class="btn btn-dark" id="addPlanButton" hidden><i class="bi bi-clipboard-plus me-1"></i>New workout plan</button>
+{% endblock %}
+{% block page_body %}
+<form class="module-card page-form mb-3" id="planForm" hidden novalidate>
+    <h2>New workout plan</h2>
+    <div class="row g-3">
+        <div class="col-md-5"><label class="form-label" for="planName">Plan name</label>
+            <input class="form-control" id="planName" name="name" maxlength="150" required placeholder="Beginner full body (3 days)"></div>
+        <div class="col-md-3"><label class="form-label" for="planLevel">Level</label>
+            <select class="form-select" id="planLevel" name="difficulty_level" required>
+                <option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div>
+        <div class="col-md-4" id="planAuthorBox"><label class="form-label" for="planAuthor">Written by</label>
+            <select class="form-select" id="planAuthor" name="created_by" required></select></div>
+        <div class="col-12"><label class="form-label" for="planDescription">Description</label>
+            <input class="form-control" id="planDescription" name="description"></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Create plan</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<form class="module-card page-form mb-3" id="exerciseForm" hidden novalidate>
+    <h2>New exercise</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label" for="exName">Name</label>
+            <input class="form-control" id="exName" name="name" maxlength="150" required placeholder="Goblet squat"></div>
+        <div class="col-md-3"><label class="form-label" for="exGroup">Muscle group</label>
+            <select class="form-select" id="exGroup" name="muscle_group" required></select></div>
+        <div class="col-md-5"><label class="form-label" for="exEquipment">Equipment</label>
+            <input class="form-control" id="exEquipment" name="equipment_needed" maxlength="150" placeholder="Dumbbell"></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Add exercise</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<h2 class="section-title mt-0">Workout plans</h2>
+<div id="plansList"><div class="module-card text-center text-muted py-4">Loading plans…</div></div>
+
+<h2 class="section-title">Exercise library</h2>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Exercise</th><th>Muscle group</th><th>Equipment</th></tr></thead>
+            <tbody id="exercisesBody"><tr><td colspan="3" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/workouts.js' %}"></script>{% endblock %}
