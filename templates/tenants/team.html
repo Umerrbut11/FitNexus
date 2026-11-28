@@ -1,0 +1,53 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block eyebrow %}Business{% endblock %}
+{% block description %}Your staff: managers, front desk and trainers, and what each can do.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-dark" id="addStaffButton" hidden><i class="bi bi-person-plus me-1"></i>Add staff member</button>
+{% endblock %}
+{% block page_body %}
+<form class="module-card page-form mb-3" id="staffForm" hidden novalidate>
+    <h2>Add a staff member</h2>
+    <div class="row g-3">
+        <div class="col-md-3"><label class="form-label" for="staffFirst">First name</label>
+            <input class="form-control" id="staffFirst" name="first_name" maxlength="150" required></div>
+        <div class="col-md-3"><label class="form-label" for="staffLast">Last name</label>
+            <input class="form-control" id="staffLast" name="last_name" maxlength="150"></div>
+        <div class="col-md-3"><label class="form-label" for="staffEmail">Email (their login)</label>
+            <input class="form-control" id="staffEmail" name="email" type="email" required></div>
+        <div class="col-md-3"><label class="form-label" for="staffRole">Role</label>
+            <select class="form-select" id="staffRole" name="role" required></select></div>
+        <div class="col-md-4"><label class="form-label" for="staffPassword">Password</label>
+            <input class="form-control" id="staffPassword" name="password" type="password" autocomplete="new-password">
+            <div class="form-text">For their first login. Leave empty if they already have a FitNexus account.</div></div>
+        <div class="col-md-8 small text-muted d-flex align-items-center" id="roleHelp"></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Add to team</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<div class="module-card mb-3">
+    <div class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="showRemoved">
+        <label class="form-check-label" for="showRemoved">Show removed staff</label>
+    </div>
+</div>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Name</th><th>Role</th><th>Access</th><th class="text-end">Action</th></tr></thead>
+            <tbody id="staffBody"><tr><td colspan="4" class="text-center text-muted py-5">Loading team…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+<div class="module-card mt-3 small">
+    <strong>What each role can do</strong>
+    <ul class="mb-0 mt-2">
+        <li><strong>Owner</strong>: everything, including adding managers and the gym's settings.</li>
+        <li><strong>Manager</strong>: runs the gym day to day: members, plans, classes, reports; can add front desk and trainers.</li>
+        <li><strong>Front desk</strong>: adds members, checks people in, takes payments, makes bookings.</li>
+        <li><strong>Trainer</strong>: teaches classes, sees who is booked in, writes workout plans.</li>
+    </ul>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/team.js' %}"></script>{% endblock %}

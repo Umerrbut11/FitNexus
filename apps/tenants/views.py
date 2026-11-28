@@ -122,26 +122,3 @@ class GymProfileView(APIView):
         updated_gym = update_gym(request.tenant, serializer.validated_data)
         return Response(GymSerializer(updated_gym).data)
 
-
-class GymStaffView(APIView):
-    """
-    GET /api/v1/tenants/staff/ — this gym's active staff (everyone except
-    plain members), for the web app's pickers (add trainer, class instructor,
-    check-in processor). Read-only; staff roles only; this gym only.
-    """
-
-    permission_classes = [IsAuthenticated, IsTenantScoped, HasGymRole("owner", "manager", "front_desk")]
-
-    def get(self, request):
-        from apps.core.display import display_name
-
-        memberships = (
-            GymMembership.objects.filter(gym=request.tenant, is_active=True)
-            .exclude(role=GymMembership.Role.MEMBER)
-            .select_related("user")
-            .order_by("role", "user__first_name", "user__email")
-        )
-        return Response([
-            {"user_id": m.user_id, "name": display_name(m.user), "email": m.user.email, "role": m.role}
-            for m in memberships
-        ])

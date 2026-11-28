@@ -16,6 +16,7 @@ PAGES = [
     ("memberships-page", "Memberships", "js/plans.js"),
     ("reports-page", "Reports", "js/reports.js"),
     ("notifications-page", "Notifications", "js/notifications.js"),
+    ("team-page", "Team", "js/team.js"),
 ]
 
 
@@ -99,8 +100,8 @@ class GymStaffEndpointTests(APITestCase):
         response = APIClient().get(self.url, HTTP_HOST="ironclad.fitnexus.com")
         self.assertEqual(response.status_code, 401)
 
-    def test_read_only(self):
+    def test_front_desk_cannot_add_staff(self):
         client = APIClient()
-        client.force_authenticate(user=self.owner)
+        client.force_authenticate(user=self.desk)
         client.credentials(HTTP_HOST="ironclad.fitnexus.com")
-        self.assertEqual(client.post(self.url, {}, format="json").status_code, 405)
+        self.assertEqual(client.post(self.url, {}, format="json").status_code, 403)

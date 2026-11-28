@@ -25,6 +25,7 @@ from apps.core.views import (
     memberships_page,
     notifications_page,
     reports_page,
+    team_page,
     trainers_page,
 )
 from apps.memberships.web_views import members_page
@@ -166,6 +167,7 @@ urlpatterns = [
     path("app/memberships/", memberships_page, name="memberships-page"),
     path("app/reports/", reports_page, name="reports-page"),
     path("app/notifications/", notifications_page, name="notifications-page"),
+    path("app/team/", team_page, name="team-page"),
 
     # Where JazzCash / Easypaisa customers land after paying.
     path(
