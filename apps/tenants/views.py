@@ -24,8 +24,24 @@ class GymViewSet(viewsets.ModelViewSet):
     ViewSet for Gym resources, tenant onboarding, and current gym profile management.
     """
 
-    queryset = Gym.objects.all()
     serializer_class = GymSerializer
+    # Security review 2026-11-28: the router used to expose update / delete of
+    # ANY gym to any logged-in user. Gyms are changed only through /me/ (by
+    # their own owner or manager); there is no delete through the API.
+    http_method_names = ["get", "post", "patch", "put", "head", "options"]
+
+    def get_queryset(self):
+        """Only the gyms where the user holds an active role."""
+        gym_ids = GymMembership.objects.filter(user=self.request.user, is_active=True).values("gym_id")
+        return Gym.objects.filter(pk__in=gym_ids)
+
+    def update(self, request, *args, **kwargs):
+        return Response(
+            {"detail": "Update your gym through /api/v1/tenants/me/."},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+    partial_update = update
 
     def get_permissions(self):
         if self.action == "onboard":

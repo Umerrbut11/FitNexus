@@ -1,28 +1,21 @@
-"""Adapter for FitNexus manual payment methods."""
+"""Adapter for staff-recorded payments (cash, bank transfer, wallet transfer)."""
 
-from apps.memberships.models import Payment, PaymentMethod, Transaction
+from apps.memberships.models import Transaction
 from apps.payments.services import record_transaction
 
 from .base import GatewayError, PaymentGateway
 
 
 class ManualGateway(PaymentGateway):
-    """Manual gateway backed by the existing transaction service."""
+    """
+    Staff record a payment they received themselves (cash at the desk, a bank
+    slip, or money sent to the gym's own JazzCash / Easypaisa account).
+    """
 
     provider = "manual"
 
-    def create_checkout(
-        self,
-        *,
-        payment,
-        payment_method,
-        success_url=None,
-        cancel_url=None,
-    ):
-        """Manual methods do not provide an external checkout flow."""
-        raise GatewayError(
-            "Manual payment methods do not support external checkout."
-        )
+    def create_checkout(self, *, checkout, return_url, customer=None):
+        raise GatewayError("Manual payment methods do not support online checkout.")
 
     def record_transaction(
         self,
@@ -37,7 +30,7 @@ class ManualGateway(PaymentGateway):
         notes="",
         status=None,
     ):
-        """Record a manual transaction through the existing source-of-truth service."""
+        """Record a manual transaction through the single source-of-truth service."""
         return record_transaction(
             gym=gym,
             payment=payment,
@@ -48,26 +41,4 @@ class ManualGateway(PaymentGateway):
             reference_number=reference_number,
             notes=notes,
             status=status or Transaction.Status.COMPLETED,
-        )
-
-    def record_charge(
-        self,
-        payment: Payment,
-        *,
-        amount,
-        reference_number: str = "",
-        notes: str = "",
-        status: str = Transaction.Status.COMPLETED,
-    ) -> Transaction:
-        """Record a manual charge through the existing source-of-truth service."""
-        return record_transaction(
-            gym=payment.gym,
-            payment=payment,
-            payment_method=self.payment_method,
-            transaction_type=Transaction.TransactionType.CHARGE,
-            amount=amount,
-            currency=payment.currency,
-            reference_number=reference_number,
-            notes=notes,
-            status=status,
         )

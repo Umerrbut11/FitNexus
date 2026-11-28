@@ -10,7 +10,7 @@ authentication logic, or dashboard routing unless the verification fails.
 Trainer test credentials
 ------------------------
 Email: trainer@fitnexus.test
-Password: Trainer123!
+Password: (the test password you set locally; never write real passwords here)
 
 Expected browser flow
 ---------------------

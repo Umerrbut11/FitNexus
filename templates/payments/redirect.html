@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Continuing to payment | FitNexus</title>
+    <style>
+        body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f6f7f9; color: #1d2433; }
+        .box { background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); text-align: center; max-width: 24rem; }
+        button { margin-top: 1rem; padding: .7rem 1.4rem; border: 0; border-radius: 8px; background: #1d4ed8; color: #fff; font-size: 1rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <p>Taking you to the secure payment page…</p>
+        <form id="gateway-form" method="{{ form.method }}" action="{{ form.action_url }}">
+            {% for name, value in form.fields.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+            <noscript><button type="submit">Continue</button></noscript>
+        </form>
+    </div>
+    <script>document.getElementById("gateway-form").submit();</script>
+</body>
+</html>

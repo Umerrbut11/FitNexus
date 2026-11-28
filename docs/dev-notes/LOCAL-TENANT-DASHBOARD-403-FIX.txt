@@ -32,7 +32,7 @@ The login page already stores the Gym ID as:
 fitnexus.tenantId
 
 For localhost, log in using the gym UUID:
-98d90f2e-bce8-41ec-92a2-867b8ce59ccf
+<your local gym UUID, from the admin or the tenants API>
 
 After installing:
 1. Stop/restart Django if needed.

@@ -11,7 +11,6 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
-import os
 
 # ---------------------------------------------------------------------------
 # Paths & environment
@@ -191,6 +190,8 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "auth": "10/min",
+        "checkout": "20/min",
+        "gateway_callback": "60/min",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_RENDERER_CLASSES": [
@@ -302,15 +303,36 @@ LOGGING = {
         },
     },
 }
-# Stripe
-STRIPE_PUBLIC_KEY = os.getenv("STRIPE_PUBLIC_KEY", "")
-STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
-STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
-STRIPE_SUCCESS_URL = os.getenv(
-    "STRIPE_SUCCESS_URL",
-    "http://localhost:8000/payments/success?session_id={CHECKOUT_SESSION_ID}",
-)
-STRIPE_CANCEL_URL = os.getenv(
-    "STRIPE_CANCEL_URL",
-    "http://localhost:8000/payments/cancel",
-)
+# ---------------------------------------------------------------------------
+# Payment gateways (JazzCash, Easypaisa) — credentials only from the environment
+# ---------------------------------------------------------------------------
+# Leave a gateway's variables empty to switch it off: starting a checkout then
+# answers 503 and staff can still record payments by hand.
+
+PAYMENT_GATEWAYS = {
+    "jazzcash": {
+        "environment": env("JAZZCASH_ENVIRONMENT", default="sandbox"),  # sandbox | production
+        "merchant_id": env("JAZZCASH_MERCHANT_ID", default=""),
+        "password": env("JAZZCASH_PASSWORD", default=""),
+        "integrity_salt": env("JAZZCASH_INTEGRITY_SALT", default=""),
+        "txn_type": env("JAZZCASH_TXN_TYPE", default=""),  # "" = customer chooses
+        "expiry_hours": env.int("JAZZCASH_EXPIRY_HOURS", default=24),
+    },
+    "easypaisa": {
+        "environment": env("EASYPAISA_ENVIRONMENT", default="sandbox"),  # sandbox | production
+        "store_id": env("EASYPAISA_STORE_ID", default=""),
+        "hash_key": env("EASYPAISA_HASH_KEY", default=""),
+        "payment_method": env("EASYPAISA_PAYMENT_METHOD", default=""),  # "" = customer chooses
+        "expiry_hours": env.int("EASYPAISA_EXPIRY_HOURS", default=24),
+        # Server-to-server status inquiry: without it, Easypaisa payments wait
+        # for staff to confirm them from the merchant portal.
+        "api_username": env("EASYPAISA_API_USERNAME", default=""),
+        "api_password": env("EASYPAISA_API_PASSWORD", default=""),
+        "account_number": env("EASYPAISA_ACCOUNT_NUMBER", default=""),
+        "inquiry_url": env("EASYPAISA_INQUIRY_URL", default=""),
+    },
+}
+
+# Public base URL the gateways send customers back to, e.g. https://app.fitnexus.com
+# (set it in production so callback URLs never depend on the request's Host header).
+PAYMENT_CALLBACK_BASE_URL = env("PAYMENT_CALLBACK_BASE_URL", default="")

@@ -15,7 +15,7 @@ class RegistrationAPITests(APITestCase):
     def registration_data(self, **overrides):
         data = {
             "email": "user@example.com",
-            "password": "password123",
+            "password": "Fit-Nexus-Strong-77",
             "first_name": "John",
             "last_name": "Doe",
         }
@@ -42,8 +42,8 @@ class RegistrationAPITests(APITestCase):
         self.client.post(self.url, self.registration_data(), format="json")
 
         user = User.objects.get(email="user@example.com")
-        self.assertNotEqual(user.password, "password123")
-        self.assertTrue(user.check_password("password123"))
+        self.assertNotEqual(user.password, "Fit-Nexus-Strong-77")
+        self.assertTrue(user.check_password("Fit-Nexus-Strong-77"))
 
     def test_default_role_is_member(self):
         response = self.client.post(self.url, self.registration_data(), format="json")
@@ -91,3 +91,14 @@ class RegistrationAPITests(APITestCase):
 
         self.assertEqual(refresh_response.status_code, status.HTTP_200_OK)
         self.assertIn("access", refresh_response.data)
+
+    def test_weak_password_is_refused(self):
+        """Security review 2026-11-28: AUTH_PASSWORD_VALIDATORS were not applied on sign-up."""
+        from django.core.cache import cache
+
+        cache.clear()  # the sign-up rate limit counts every request
+        for weak in ("password123", "12345678901", "short"):
+            response = self.client.post(self.url, self.registration_data(password=weak), format="json")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, weak)
+            self.assertIn("password", response.data)
+

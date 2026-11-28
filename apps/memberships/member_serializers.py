@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
@@ -28,6 +30,14 @@ class ManagedMemberSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         return value.strip().lower()
+
+    def validate_password(self, value):
+        # Security review 2026-11-28: same password rules as the rest of the site.
+        try:
+            validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages)) from exc
+        return value
 
     def validate_plan_id(self, value):
         request = self.context.get("request")
@@ -60,9 +70,35 @@ class ManagedMemberSerializer(serializers.Serializer):
                     raise serializers.ValidationError({"email": "This user already has a staff role at this gym."})
             if not attrs.get("password") and existing is None:
                 raise serializers.ValidationError({"password": "Password is required for a new member account."})
+            # Security review 2026-11-28: an existing account belongs to its
+            # owner. Staff may add it as a member here, but never set its
+            # password (that allowed taking over any account, e.g. another
+            # gym's owner, by "adding" their e-mail with a new password).
+            if existing is not None and attrs.get("password"):
+                raise serializers.ValidationError(
+                    {
+                        "password": (
+                            "An account with this e-mail already exists. Leave the password empty "
+                            "to add them as a member; they keep their own password."
+                        )
+                    }
+                )
             if attrs.get("plan_id") is None:
                 raise serializers.ValidationError({"plan_id": "A membership plan is required for a new member."})
         else:
+            user = instance["user"]
+            # Security review 2026-11-28: the account may also be used at other
+            # gyms. Only change log-in details of accounts that belong to THIS
+            # gym alone; otherwise staff here could take over the person's
+            # access everywhere.
+            changes_login = bool(attrs.get("password")) or (
+                attrs.get("email") and attrs["email"].lower() != user.email.lower()
+            )
+            if changes_login and GymMembership.objects.filter(user=user).exclude(gym=tenant).exists():
+                raise serializers.ValidationError(
+                    "This person also uses their account at another gym, so only they can change "
+                    "their e-mail or password."
+                )
             if attrs.get("email") and attrs["email"].lower() != instance["user"].email.lower():
                 if User.objects.filter(email__iexact=attrs["email"]).exclude(pk=instance["user"].pk).exists():
                     raise serializers.ValidationError({"email": "A user with this email already exists."})
@@ -105,11 +141,10 @@ class ManagedMemberSerializer(serializers.Serializer):
                     role=User.Role.MEMBER,
                 )
             else:
-                user.first_name = validated_data.pop("first_name")
-                user.last_name = validated_data.pop("last_name")
-                if password:
-                    user.set_password(password)
-                user.save(update_fields=["first_name", "last_name", "password"] if password else ["first_name", "last_name"])
+                # Existing account: link it, but leave its name and password
+                # alone (validate() already refused a password).
+                validated_data.pop("first_name", None)
+                validated_data.pop("last_name", None)
 
             gym_membership, _ = GymMembership.objects.get_or_create(
                 gym=gym,

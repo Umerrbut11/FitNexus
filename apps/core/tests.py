@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework.views import APIView
 
-from apps.accounts.models import User
+from apps.accounts.models import GymMembership, User
 from apps.core.middleware import TenantMiddleware
 from apps.core.permissions import IsTenantScoped
 from apps.tenants.models import Gym
@@ -89,6 +89,8 @@ class TenantMiddlewareTests(TestCase):
             email="member@example.com",
             password="password123",
         )
+        # Security review 2026-11-28: the user must belong to the gym.
+        GymMembership.objects.create(gym=self.gym, user=user, role="member")
         request = APIRequestFactory().get("/", HTTP_HOST="ironclad.testserver")
         force_authenticate(request, user=user)
 

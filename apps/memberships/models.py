@@ -4,9 +4,9 @@ Membership and payment models.
 Payment architecture is deliberately provider-agnostic per the
 approved Phase 1 decision:
 
-- MVP supports manual payment tracking plus Stripe Checkout.
+- MVP supports manual payment tracking plus JazzCash and Easypaisa hosted checkout.
 - Payment / PaymentMethod / Transaction are generic constructs.
-- Provider-specific data (Stripe IDs, tokens, webhook payloads, etc.)
+- Provider-specific data (gateway references, callback payloads, etc.)
   belongs in PaymentMethod.provider_metadata.
 - Payment and Transaction are separate models so retries and refunds
   remain additional Transaction rows against an existing Payment.
@@ -202,10 +202,10 @@ class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
     - Bank Transfer
     - Easypaisa
     - JazzCash
-    - Stripe
 
-    Provider-specific data such as Stripe IDs or future provider
-    credentials belongs in `provider_metadata`.
+    Gateway merchant credentials are NOT stored here: they come from the
+    environment (see config/settings/base.py, PAYMENT GATEWAYS), so they
+    never appear in API responses or database dumps.
     """
 
     class MethodType(models.TextChoices):
@@ -213,7 +213,6 @@ class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
         BANK_TRANSFER = "bank_transfer", "Bank Transfer"
         EASYPAISA = "easypaisa", "Easypaisa"
         JAZZCASH = "jazzcash", "JazzCash"
-        STRIPE = "stripe", "Stripe"
 
     method_type = models.CharField(
         max_length=20,
@@ -223,7 +222,7 @@ class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
     display_name = models.CharField(
         max_length=100,
         help_text=(
-            "e.g. 'HBL Bank Transfer' or 'Stripe Online Payment', "
+            "e.g. 'HBL Bank Transfer' or 'JazzCash Online Payment', "
             "shown to staff when recording or managing a payment method."
         ),
     )
@@ -232,8 +231,8 @@ class PaymentMethod(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
         default=dict,
         blank=True,
         help_text=(
-            "Reserved for provider-specific data such as Stripe IDs, "
-            "tokens, or account IDs."
+            "Non-secret provider data, e.g. a wallet account title. "
+            "Never put merchant passwords or keys here."
         ),
     )
 
@@ -405,7 +404,7 @@ class Transaction(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
         blank=True,
         help_text=(
             "Payment reference such as a bank slip, JazzCash "
-            "transaction ID, or Stripe payment reference."
+            "transaction ID, or Easypaisa order reference."
         ),
     )
 
@@ -472,3 +471,104 @@ class Transaction(UUIDPrimaryKeyModel, TenantScopedSoftDeleteModel):
 
         if errors:
             raise ValidationError(errors)
+
+
+class GatewayCheckout(UUIDPrimaryKeyModel, TenantScopedModel, TimeStampedModel):
+    """
+    One attempt to pay a Payment online through JazzCash or Easypaisa.
+
+    Created by FitNexus BEFORE the customer is sent to the gateway, so the
+    amount, payment and gym are fixed on our side. When the gateway sends
+    the customer back, the result is matched by `reference` and checked
+    against this row: a callback can never change which payment is paid
+    or how much is credited.
+
+    A completed Transaction is created only after the result is verified
+    (JazzCash: pp_SecureHash; Easypaisa: server-to-server status inquiry).
+    """
+
+    class Provider(models.TextChoices):
+        JAZZCASH = "jazzcash", "JazzCash"
+        EASYPAISA = "easypaisa", "Easypaisa"
+
+    class Status(models.TextChoices):
+        INITIATED = "initiated", "Initiated"
+        AWAITING_VERIFICATION = "awaiting_verification", "Awaiting verification"
+        PENDING = "pending", "Pending at gateway"
+        PAID = "paid", "Paid"
+        FAILED = "failed", "Failed"
+
+    payment = models.ForeignKey(
+        Payment,
+        on_delete=models.PROTECT,
+        related_name="gateway_checkouts",
+    )
+    payment_method = models.ForeignKey(
+        PaymentMethod,
+        on_delete=models.PROTECT,
+        related_name="gateway_checkouts",
+    )
+    initiated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    provider = models.CharField(max_length=20, choices=Provider.choices)
+    reference = models.CharField(
+        max_length=20,
+        unique=True,
+        help_text="Our order reference sent to the gateway (pp_TxnRefNo / orderRefNum).",
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)],
+    )
+    currency = models.CharField(max_length=3, default="PKR")
+    status = models.CharField(
+        max_length=30,
+        choices=Status.choices,
+        default=Status.INITIATED,
+        db_index=True,
+    )
+    gateway_code = models.CharField(max_length=20, blank=True)
+    gateway_message = models.CharField(max_length=255, blank=True)
+    gateway_reference = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="The gateway's own transaction ID, when it returns one.",
+    )
+    raw_response = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Callback fields as received (secrets removed).",
+    )
+    transaction = models.OneToOneField(
+        Transaction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="gateway_checkout",
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "gateway checkout"
+        verbose_name_plural = "gateway checkouts"
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(amount__gt=0),
+                name="gatewaycheckout_amount_positive",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["gym", "status"]),
+            models.Index(fields=["payment"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_provider_display()} {self.reference} ({self.get_status_display()})"
+

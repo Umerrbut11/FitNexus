@@ -237,8 +237,10 @@ class MembershipsAPITestCase(APITestCase):
         )
         # other_gym_owner authenticated, but requesting via THIS gym's subdomain --
         # they have no GymMembership at self.gym, so HasGymRole denies, and
-        # IsResourceOwner denies too (they're not membership.user) -> 404 (queryset-scoped)
+        # IsResourceOwner denies too (they're not membership.user) -> 404 (queryset-scoped).
+        # Since the 2026-11-28 security review IsTenantScoped already refuses
+        # non-members of the gym, so 403 is the expected answer now.
         self.client.force_authenticate(user=self.other_gym_owner)
         self.client.credentials(HTTP_HOST="ironclad.fitnexus.com")
         resp = self.client.get(f"/api/v1/memberships/members/{membership.id}/")
-        self.assertEqual(resp.status_code, 404)
+        self.assertIn(resp.status_code, (403, 404))

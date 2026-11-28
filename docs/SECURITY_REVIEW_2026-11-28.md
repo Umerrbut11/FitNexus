@@ -1,0 +1,37 @@
+# Security review — 2026-11-28
+
+Scope: the whole Django API (14 apps), settings, dependencies, the new JazzCash / Easypaisa checkout.
+Method: read the code, attacked the API with tests (a user from another gym, staff of one gym against
+accounts used elsewhere, tampered gateway callbacks), `manage.py check --deploy`, bandit, pip-audit.
+Every fixed problem has a regression test that failed before the fix.
+
+## Fixed
+
+| # | Severity | Problem | Fix | Test |
+|---|---|---|---|---|
+| S-1 | **Critical** | Any logged-in user could **update or delete any gym** (`PATCH/PUT/DELETE /api/v1/tenants/gyms/<id>/`), and list all gyms. | Gym list/detail show only the user's own gyms; update only through `/tenants/me/` (owner/manager); no delete through the API. | `apps/core/test_security_regressions.py::GymEndpointTests` |
+| S-2 | **High** | `IsTenantScoped` only checked that a gym was resolved, not that the user **belongs** to it. A user of gym B could read gym A's membership plans and payment methods via A's subdomain or `X-Tenant-ID`; suspended staff kept access. | `IsTenantScoped` now requires an **active** `GymMembership` at the resolved gym for logged-in users. | `CrossTenantTests` |
+| S-3 | **High** | **Account takeover**: staff "adding a member" with an existing e-mail set that account's password and name — e.g. the owner of another gym. Staff could also change e-mail/password of members who use their account at other gyms. | Existing accounts are linked without touching password/name (a password is refused); log-in details of an account used at another gym can't be changed by this gym's staff. | `MemberAccountTakeoverTests` |
+| S-4 | Medium | Sign-up and member creation ignored `AUTH_PASSWORD_VALIDATORS` ("password123" was accepted). | `validate_password` on both. | `apps/accounts/tests.py::test_weak_password_is_refused` |
+| S-5 | Medium | Known vulnerabilities in Django 5.2.16 and DRF 3.16.1 (pip-audit). | Django 5.2.19, DRF 3.18.2; `pip-audit -r requirements/production.txt`: no known vulnerabilities. | full suite (404 tests) |
+| S-6 | Low | A test trainer password and a local gym UUID were written in note files in the project root. | Notes moved to `docs/dev-notes/` with the values removed. | — |
+| S-7 | — | Payments code was broken since 2026-11-04 (services.py overwritten, Stripe settings commented out): nothing started. | Restored from the last commit; Stripe removed. | full suite |
+
+## New payment code (JazzCash / Easypaisa) — designed against these attacks
+Tampered or unsigned callback, smaller amount, replayed callback, another gym's method, another member's
+payment, fake Easypaisa "status=0000" redirect, cross-gym verify. See `docs/PAYMENTS.md`; 29 tests.
+
+## Checked, no change needed
+- Production settings: HTTPS redirect, HSTS, secure cookies, `X_FRAME_OPTIONS=DENY`, no wide-open CORS;
+  `check --deploy` reports no security warnings.
+- Login, refresh, logout and sign-up are rate-limited (`auth`, 10/min). JWT refresh tokens rotate and are blacklisted.
+- `static/js/members.js` escapes all data it puts into HTML.
+- bandit (medium+): no open findings.
+
+## Still open (decide / do later)
+- **JWT in `sessionStorage`**: any XSS could read it. Before going public consider HttpOnly cookies (your own
+  STEP-2 notes say the same).
+- Dashboard role detection probes endpoints and expects 403s; fine, but a `/tenants/me/` role field already exists
+  and could be used directly.
+- Dev-only tools with advisories: pytest 8.3.4, black 24.10.0 (not deployed; upgrade when convenient).
+- Three unused imports flagged by ruff in older code (classes/serializers.py, notifications/services.py, tenants/models.py).

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Payment status | FitNexus{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 36rem;">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-3">Payment status</h1>
+            {% if not checkout %}
+                <p class="mb-0">We could not find this payment. If money was taken from your account, please contact the gym with the time of payment.</p>
+            {% elif checkout.status == "paid" %}
+                <div class="alert alert-success mb-3">Payment received. Thank you!</div>
+                <p class="mb-1"><strong>Amount:</strong> {{ checkout.amount }} {{ checkout.currency }}</p>
+                <p class="mb-0"><strong>Reference:</strong> {{ checkout.reference }}</p>
+            {% elif checkout.status == "failed" %}
+                <div class="alert alert-danger mb-3">The payment did not go through. No money has been recorded.</div>
+                <p class="mb-0">You can try again from the app.</p>
+            {% elif checkout.status == "pending" %}
+                <div class="alert alert-warning mb-3">The payment is pending at {{ checkout.get_provider_display }} (for example a voucher that still has to be paid).</div>
+                <p class="mb-0"><strong>Reference:</strong> {{ checkout.reference }}</p>
+            {% else %}
+                <div class="alert alert-info mb-3">We are checking this payment with {{ checkout.get_provider_display }}. It will show as paid once confirmed.</div>
+                <p class="mb-0"><strong>Reference:</strong> {{ checkout.reference }}</p>
+            {% endif %}
+            <a class="btn btn-primary mt-4" href="{% url 'app-shell' %}">Back to FitNexus</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

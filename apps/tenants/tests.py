@@ -192,7 +192,8 @@ class TenantManagementTestCase(APITestCase):
         resp = self.client.get(reverse("v1:gym-list"))
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         results = resp.data.get("results", resp.data)
-        self.assertGreaterEqual(len(results), 2)
+        # Security review 2026-11-28: only the gyms the user belongs to.
+        self.assertEqual([g["name"] for g in results], ["Ironclad Fitness"])
 
     def test_retrieve_gym_detail_authenticated(self):
         self.client.force_authenticate(user=self.owner)

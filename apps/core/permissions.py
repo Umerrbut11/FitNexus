@@ -26,10 +26,23 @@ class IsTenantScoped(BasePermission):
     somehow under-scoped upstream.
     """
 
-    message = "No active tenant could be resolved for this request."
+    message = "No active gym could be resolved for this request, or you are not a member of it."
 
     def has_permission(self, request: Request, view: APIView) -> bool:
-        return getattr(request, "tenant", None) is not None
+        tenant = getattr(request, "tenant", None)
+        if tenant is None:
+            return False
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            # Anonymous access is decided by the view's other permissions
+            # (e.g. IsAuthenticated); a resolved tenant is all this checks.
+            return True
+        # Security review 2026-11-28: a resolved gym is not enough. The user
+        # must hold an ACTIVE role at THIS gym, otherwise anyone logged in at
+        # gym B could read gym A's data via A's subdomain or X-Tenant-ID.
+        from apps.accounts.models import GymMembership
+
+        return GymMembership.objects.filter(gym=tenant, user=user, is_active=True).exists()
 
     def has_object_permission(self, request: Request, view: APIView, obj) -> bool:
         tenant = getattr(request, "tenant", None)

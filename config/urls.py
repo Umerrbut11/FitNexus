@@ -19,6 +19,7 @@ from drf_spectacular.views import (
 from apps.accounts.web_views import LoginPageView
 from apps.core.views import app_shell
 from apps.memberships.web_views import members_page
+from apps.payments.gateway_views import payment_result_page
 
 
 def health_check(request):
@@ -141,6 +142,13 @@ urlpatterns = [
         "app/members/",
         members_page,
         name="members-page",
+    ),
+
+    # Where JazzCash / Easypaisa customers land after paying.
+    path(
+        "payments/result/",
+        payment_result_page,
+        name="payment-result",
     ),
 
     # Django admin.
