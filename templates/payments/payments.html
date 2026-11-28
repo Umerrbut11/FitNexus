@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Payments | FitNexus{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/pages.css' %}">{% endblock %}
 {% block body_class %}app-shell-body{% endblock %}
 {% block navbar %}{% endblock %}
 {% block footer %}{% endblock %}
@@ -12,13 +13,40 @@
         {% include "core/_topbar.html" %}
         <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
         <main class="app-content">
-            <div class="content-header">
+            <div class="content-header d-flex justify-content-between align-items-end gap-3 flex-wrap">
                 <div>
                     <div class="content-eyebrow">Business</div>
                     <h1>Payments</h1>
                     <p>Membership fees, and paying online with JazzCash or Easypaisa.</p>
                 </div>
+                <button class="btn btn-dark" id="recordPaymentButton" hidden><i class="bi bi-cash-coin me-1"></i>Record a payment</button>
             </div>
+
+            <div class="alert alert-success d-none" id="paymentsNotice" role="status"></div>
+            <form class="module-card page-form mb-3" id="recordPaymentForm" hidden novalidate>
+                <h2>Record a payment received</h2>
+                <p class="small text-muted mb-3">For money taken at the desk. If the member has an unpaid bill it is paid off; otherwise a new bill is created and marked paid.</p>
+                <div class="row g-3">
+                    <div class="col-md-5"><label class="form-label" for="recordMembership">Member</label>
+                        <select class="form-select" id="recordMembership" name="membership" required></select></div>
+                    <div class="col-md-3"><label class="form-label" for="recordAmount">Amount (PKR)</label>
+                        <input class="form-control" id="recordAmount" name="amount" type="number" min="1" step="0.01" required>
+                        <div class="form-text" id="recordOwed"></div></div>
+                    <div class="col-md-4"><label class="form-label" for="recordMethod">Paid by</label>
+                        <select class="form-select" id="recordMethod" name="method_type" required>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank transfer</option>
+                            <option value="jazzcash">JazzCash (sent to the gym's account)</option>
+                            <option value="easypaisa">Easypaisa (sent to the gym's account)</option>
+                        </select></div>
+                    <div class="col-md-5"><label class="form-label" for="recordReference">Receipt / reference no. (optional)</label>
+                        <input class="form-control" id="recordReference" name="reference_number" maxlength="100"></div>
+                    <div class="col-md-7"><label class="form-label" for="recordNotes">Notes (optional)</label>
+                        <input class="form-control" id="recordNotes" name="notes" maxlength="500"></div>
+                </div>
+                <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save payment</button>
+                    <button class="btn btn-light" type="button" id="recordCancel">Cancel</button></div>
+            </form>
 
             <div class="alert alert-danger d-none" id="paymentsError" role="alert"></div>
             <div class="alert alert-warning d-none" id="noOnlineMethods" role="status">

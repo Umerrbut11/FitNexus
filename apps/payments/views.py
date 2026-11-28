@@ -4,9 +4,13 @@ Views for the Payments API (payment methods, payments, staff-recorded transactio
 Online JazzCash / Easypaisa checkout lives in apps.payments.gateway_views.
 """
 
-from rest_framework import viewsets
+from django.db import transaction as db_transaction
+from django.utils import timezone
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.accounts.permissions import HasGymRole, IsResourceOwner
 from apps.core.permissions import IsTenantScoped
@@ -17,8 +21,10 @@ from apps.memberships.models import (
 )
 from apps.payments.gateways.base import GatewayError
 from apps.payments.gateways.registry import get_gateway
+from apps.payments.checkout import outstanding_amount
 from apps.payments.serializers import (
     PaymentMethodSerializer,
+    RecordPaymentSerializer,
     PaymentSerializer,
     TransactionSerializer,
 )
@@ -105,7 +111,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 )(),
             ]
 
-        if self.action == "create":
+        if self.action in ("create", "record"):
             return [
                 IsAuthenticated(),
                 IsTenantScoped(),
@@ -120,6 +126,82 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(gym=self.request.tenant)
+
+    @action(detail=False, methods=["post"], url_path="record")
+    def record(self, request):
+        """
+        POST /api/v1/payments/record/ — front desk records money received
+        (cash, bank transfer, or a transfer to the gym's own JazzCash /
+        Easypaisa account), in one atomic step:
+
+        1. the member's oldest bill that still has money owing is used; if
+           there is none, a new bill for this amount (due today) is created;
+        2. the money is recorded against it through the normal
+           record_transaction service, so the bill status and the revenue
+           figures update exactly as for any other payment.
+
+        Paying more than is still owed on an open bill is refused (no silent
+        over-payments); record the rest once the bill is cleared.
+        """
+        data = RecordPaymentSerializer(data=request.data, context={"request": request})
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        membership = v["membership"]
+        gym = request.tenant
+
+        with db_transaction.atomic():
+            method = (
+                PaymentMethod.objects.for_tenant(gym)
+                .filter(method_type=v["method_type"], is_active=True)
+                .order_by("created_at")
+                .first()
+            )
+            if method is None:
+                label = dict(RecordPaymentSerializer.METHOD_CHOICES)[v["method_type"]].split(" (")[0]
+                if PaymentMethod.objects.for_tenant(gym).filter(display_name=label).exists():
+                    label = f"{label} (desk)"
+                method = PaymentMethod.objects.create(gym=gym, method_type=v["method_type"], display_name=label)
+
+            open_bill = None
+            candidates = (
+                Payment.objects.for_tenant(gym)
+                .select_for_update()
+                .filter(membership=membership, status__in=[Payment.Status.PENDING, Payment.Status.PARTIALLY_PAID])
+                .order_by("due_date", "created_at")
+            )
+            for candidate in candidates:
+                if outstanding_amount(candidate) > 0:
+                    open_bill = candidate
+                    break
+
+            if open_bill is not None:
+                owed = outstanding_amount(open_bill)
+                if v["amount"] > owed:
+                    raise ValidationError(
+                        {"amount": f"Only {open_bill.currency} {owed} is still owed on this member's open bill."}
+                    )
+                bill = open_bill
+            else:
+                bill = Payment.objects.create(
+                    gym=gym,
+                    membership=membership,
+                    amount_due=v["amount"],
+                    currency=membership.plan.currency or "PKR",
+                    due_date=timezone.localdate(),
+                )
+
+            get_gateway(method.method_type).record_transaction(
+                gym=gym,
+                payment=bill,
+                payment_method=method,
+                transaction_type=Transaction.TransactionType.CHARGE,
+                amount=v["amount"],
+                currency=bill.currency,
+                reference_number=v["reference_number"],
+                notes=v["notes"],
+            )
+        bill.refresh_from_db()
+        return Response(PaymentSerializer(bill, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class TransactionViewSet(viewsets.ModelViewSet):

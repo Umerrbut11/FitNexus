@@ -4,8 +4,8 @@ Fill a LOCAL database with a small demo gym so every web page has data.
     python manage.py seed_demo --password "<a strong password you choose>"
 
 Creates one gym ("Demo Gym") with an owner, manager, front-desk, trainer and
-five members, plans, memberships, classes, bookings, check-ins and
-notifications. All demo users share the password you pass in (nothing is
+five members, plans, memberships, payments (3 paid, 1 unpaid), classes,
+bookings, check-ins and notifications. All demo users share the password you pass in (nothing is
 hard-coded). Refuses to run unless DEBUG is on, so it can never touch a live
 database. Safe to re-run: it stops if the demo gym already exists.
 """
@@ -26,8 +26,9 @@ from apps.accounts.models import GymMembership, User
 from apps.attendance.models import CheckIn
 from apps.bookings.models import Booking
 from apps.classes.models import ClassSession, ClassType
-from apps.memberships.models import Membership, MembershipPlan
+from apps.memberships.models import Membership, MembershipPlan, Payment, PaymentMethod, Transaction
 from apps.notifications.services import create_notification
+from apps.payments.services import record_transaction
 from apps.tenants.models import Gym
 from apps.trainers.models import Trainer
 
@@ -94,6 +95,21 @@ class Command(BaseCommand):
                     end_date=start + timedelta(days=plan.duration_days if i != 4 else 5),
                 )
             )
+
+        # Bills: three paid at the desk (count as revenue), one still unpaid.
+        cash = PaymentMethod.objects.create(gym=gym, method_type="cash", display_name="Cash")
+        PaymentMethod.objects.create(gym=gym, method_type="bank_transfer", display_name="Bank transfer")
+        for membership in memberships[:4]:
+            bill = Payment.objects.create(
+                gym=gym, membership=membership, amount_due=membership.plan.price, currency="PKR",
+                due_date=membership.start_date,
+            )
+            if membership is not memberships[3]:
+                record_transaction(
+                    gym=gym, payment=bill, payment_method=cash,
+                    transaction_type=Transaction.TransactionType.CHARGE, amount=membership.plan.price,
+                    notes="Paid at the front desk",
+                )
 
         yoga = ClassType.objects.create(gym=gym, name="Morning Yoga", default_duration_minutes=60, default_capacity=12)
         hiit = ClassType.objects.create(gym=gym, name="HIIT Blast", default_duration_minutes=45, default_capacity=10)

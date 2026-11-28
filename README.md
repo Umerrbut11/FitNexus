@@ -23,7 +23,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (470 tests)
+- Tests: `python manage.py test` (476 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -31,8 +31,8 @@ On localhost there is no gym subdomain, so the login page asks for the gym's ID 
 Tip: set `DJANGO_TIME_ZONE=Asia/Karachi` in `.env` so "today" on the server matches Pakistan time.
 
 **Demo data (local only):** `python manage.py seed_demo --password "<a strong password you choose>"` creates
-"Demo Gym" with an owner, manager, front desk, trainer, five members, plans, classes, bookings, check-ins and
-notifications, and prints the Gym ID to type on the login page. Users: `owner@demo-gym.pk`, `manager@…`,
+"Demo Gym" with an owner, manager, front desk, trainer, five members, plans, payments, classes, bookings,
+check-ins and notifications, and prints the Gym ID to type on the login page. Users: `owner@demo-gym.pk`, `manager@…`,
 `frontdesk@…`, `trainer@…`, `member1@…` … `member5@demo-gym.pk`. It refuses to run unless `DEBUG` is on.
 
 ## Web app pages
@@ -45,7 +45,7 @@ notifications, and prints the Gym ID to type on the login page. Users: `owner@de
 | Bookings | `/app/bookings/` | staff book / mark attended / no-show; members book classes (active membership needed) and cancel their own |
 | Attendance | `/app/attendance/` | staff check members in; members see their own visits |
 | Memberships | `/app/memberships/` | everyone sees plans; owner/manager add and stop selling plans |
-| Payments | `/app/payments/` | staff record payments; members pay by JazzCash / Easypaisa |
+| Payments | `/app/payments/` | staff record money received (cash, bank, wallet transfer); members pay online by JazzCash / Easypaisa |
 | Reports | `/app/reports/` | staff and trainers (each card only if the role may see it) |
 | Notifications | `/app/notifications/` | everyone (own inbox and delivery preferences) |
 

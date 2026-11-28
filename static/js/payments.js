@@ -187,8 +187,78 @@
         setStatus(`${state.payments.length} payment${state.payments.length === 1 ? "" : "s"}`);
     }
 
+    // ---- Front desk: record money received (POST /api/v1/payments/record/) ----
+    const RECORD_ROLES = ["owner", "manager", "front_desk"];
+    let memberships = [];
+    let planPrices = {};
+
+    function owedFor(membershipId) {
+        return state.payments
+            .filter((p) => p.membership === membershipId && Number(p.outstanding) > 0)
+            .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0];
+    }
+
+    function updateOwed() {
+        const id = $("recordMembership").value;
+        const bill = owedFor(id);
+        const m = memberships.find((x) => x.id === id);
+        if (bill) {
+            $("recordAmount").value = bill.outstanding;
+            $("recordAmount").max = bill.outstanding;
+            $("recordOwed").textContent = `Unpaid bill: ${bill.currency} ${bill.outstanding} still owed.`;
+        } else {
+            $("recordAmount").removeAttribute("max");
+            $("recordAmount").value = m && planPrices[m.plan] ? planPrices[m.plan] : "";
+            $("recordOwed").textContent = m ? "No unpaid bill: a new one will be created (filled in with the plan price)." : "";
+        }
+    }
+
+    async function openRecordForm() {
+        try {
+            const [all, plans] = await Promise.all([
+                loadAll("/api/v1/memberships/members/"),
+                loadAll("/api/v1/memberships/plans/"),
+            ]);
+            memberships = all.filter((m) => ["active", "pending", "frozen"].includes(m.status));
+            planPrices = Object.fromEntries(plans.map((p) => [p.id, p.price]));
+        } catch (error) {
+            setStatus("", error.message);
+            return;
+        }
+        $("recordMembership").innerHTML = '<option value="">Choose a member</option>' + memberships
+            .sort((a, b) => a.member_name.localeCompare(b.member_name))
+            .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.member_name)} — ${escapeHtml(m.plan_name)} (${escapeHtml(m.status)})</option>`)
+            .join("");
+        $("recordOwed").textContent = "";
+        $("recordPaymentForm").hidden = false;
+        $("recordMembership").focus();
+    }
+
+    async function saveRecordedPayment(event) {
+        event.preventDefault();
+        const form = $("recordPaymentForm");
+        if (!form.reportValidity()) return;
+        const body = window.FitNexus.util.formValues(form);
+        const response = await apiFetch("/api/v1/payments/record/", { method: "POST", body: JSON.stringify(body) });
+        if (!response.ok) {
+            setStatus("", (await errorText(response, "Could not save the payment.")).replace(/^amount: /, ""));
+            return;
+        }
+        const bill = await response.json();
+        setStatus("");
+        form.reset();
+        form.hidden = true;
+        window.FitNexus.util.showMessage($("paymentsNotice"),
+            `Payment of ${bill.currency} ${body.amount} saved for ${bill.member_name}. The bill is now ${bill.status.replace("_", " ")}.`, false);
+        await refresh();
+    }
+
     document.addEventListener("DOMContentLoaded", async () => {
         document.querySelector(".sidebar-link[data-nav-page='payments']")?.classList.add("active");
+        $("recordPaymentButton").addEventListener("click", openRecordForm);
+        $("recordCancel").addEventListener("click", () => { $("recordPaymentForm").hidden = true; });
+        $("recordMembership").addEventListener("change", updateOwed);
+        $("recordPaymentForm").addEventListener("submit", saveRecordedPayment);
         $("confirmForm").addEventListener("submit", async (event) => {
             event.preventDefault();
             const note = $("confirmNote").value.trim();
@@ -199,6 +269,7 @@
         });
         try {
             state.role = await resolveRole();
+            $("recordPaymentButton").hidden = !RECORD_ROLES.includes(state.role);
             await refresh();
         } catch (error) {
             setStatus("", error.message);

@@ -12,6 +12,8 @@ directly client-writable, matching the "one place only" requirement
 from the approved architecture.
 """
 
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.memberships.models import Membership, Payment, PaymentMethod, Transaction
@@ -144,3 +146,26 @@ class PaymentSerializer(serializers.ModelSerializer):
         if request is not None and membership.gym_id != request.tenant.id:
             raise serializers.ValidationError("Membership does not belong to this gym.")
         return membership
+
+
+class RecordPaymentSerializer(serializers.Serializer):
+    """Input for POST /api/v1/payments/record/ — money staff received at the desk."""
+
+    METHOD_CHOICES = [
+        (PaymentMethod.MethodType.CASH, "Cash"),
+        (PaymentMethod.MethodType.BANK_TRANSFER, "Bank transfer"),
+        (PaymentMethod.MethodType.JAZZCASH, "JazzCash (sent to the gym's account)"),
+        (PaymentMethod.MethodType.EASYPAISA, "Easypaisa (sent to the gym's account)"),
+    ]
+
+    membership = serializers.PrimaryKeyRelatedField(queryset=Membership.objects.none())
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"))
+    method_type = serializers.ChoiceField(choices=METHOD_CHOICES)
+    reference_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request is not None and getattr(request, "tenant", None) is not None:
+            self.fields["membership"].queryset = Membership.objects.for_tenant(request.tenant)
