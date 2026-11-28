@@ -415,8 +415,18 @@ def get_attendance_analytics(gym, period: Period) -> dict:
 
     total_check_ins = check_ins.count()
     distinct_attendees = check_ins.values("user_id").distinct().count()
-    active_members = Membership.objects.for_tenant(gym).filter(status=Membership.Status.ACTIVE, end_date__gte=period.end).values("user").distinct().count()
-    attendance_rate = round((distinct_attendees / active_members) * 100, 2) if active_members else 0
+    active_member_ids = (
+        Membership.objects.for_tenant(gym)
+        .filter(status=Membership.Status.ACTIVE, end_date__gte=period.end)
+        .values("user")
+        .distinct()
+    )
+    active_members = active_member_ids.count()
+    # Share of ACTIVE members who visited at least once in the period. Fixed
+    # 2026-11-28: it used to divide everyone who checked in (including people
+    # whose membership has since ended) by the active members, giving >100%.
+    active_attendees = check_ins.filter(user_id__in=active_member_ids).values("user_id").distinct().count()
+    attendance_rate = round((active_attendees / active_members) * 100, 2) if active_members else 0
 
     return {
         "total_check_ins": total_check_ins,

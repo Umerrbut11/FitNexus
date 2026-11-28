@@ -102,119 +102,77 @@
         return "/api/v1/dashboard/member/";
     }
 
+    // Each card has a label, a big value and a short note. The dashboard API
+    // returns different data per role, so each role gets its own four cards.
+    // (Fixed 2026-11-28: the page read field names the API never sent, e.g.
+    // active_memberships instead of active_members, so it always showed 0.)
+    const CARD_ORDER = ["memberships", "revenue", "bookings", "attendance"];
+
+    function setCard(index, label, value, note) {
+        const valueEl = document.querySelector(`[data-kpi='${CARD_ORDER[index]}']`);
+        if (!valueEl) return;
+        const card = valueEl.closest(".module-card");
+        card.querySelector(".module-label").textContent = label;
+        valueEl.textContent = value ?? "—";
+        card.querySelector(".module-description").textContent = note || "";
+    }
+
+    function pct(value) {
+        const n = Number(value);
+        return Number.isFinite(n) ? `${Math.round(n)}%` : "—";
+    }
+
     function renderBusiness(data) {
-        const revenue = data.revenue || {};
-        const membership = data.membership || {};
-        const attendance = data.attendance || {};
-        const bookings = data.bookings || {};
-
-        setText(
-            "[data-kpi='revenue']",
-            money(revenue.total_revenue ?? revenue.revenue, revenue.currency)
-        );
-        setText(
-            "[data-kpi='memberships']",
-            membership.active_memberships ?? membership.active ?? 0
-        );
-        setText(
-            "[data-kpi='attendance']",
-            attendance.attendance_rate != null
-                ? `${attendance.attendance_rate}%`
-                : attendance.rate != null
-                    ? `${attendance.rate}%`
-                    : "0%"
-        );
-        setText(
-            "[data-kpi='bookings']",
-            bookings.total_bookings ?? bookings.total ?? 0
-        );
-
-        setText(
-            "[data-dashboard-status]",
-            "Live Owner/Manager dashboard data loaded."
-        );
+        const m = data.membership || {};
+        const r = data.revenue || {};
+        const a = data.attendance || {};
+        const b = data.bookings || {};
+        setCard(0, "Active members", m.active_members ?? 0,
+            `${m.new_members ?? 0} new · ${m.expired_memberships ?? 0} expired in the last 30 days`);
+        setCard(1, "Revenue (30 days)", money(r.total_revenue),
+            `Expected monthly income from active memberships: ${money(r.estimated_mrr)}`);
+        setCard(2, "Bookings (30 days)", b.total_bookings ?? 0,
+            `${pct(b.cancellation_rate_percent)} cancelled · ${pct(b.no_show_rate_percent)} no-show`);
+        setCard(3, "Attendance", pct(a.attendance_rate_percent),
+            `of active members visited in the last 30 days · ${a.total_check_ins ?? 0} check-ins in total`);
+        setText("[data-dashboard-status]", "Showing the last 30 days. More detail on the Reports page.");
     }
 
     function renderTrainer(data) {
-        const trainer = data.trainer || {};
-        const workouts = data.workouts || {};
-
-        setText("[data-kpi='revenue']", "—");
-        setText(
-            "[data-kpi='memberships']",
-            trainer.total_clients ?? trainer.clients ?? "—"
-        );
-        setText(
-            "[data-kpi='attendance']",
-            trainer.attendance_rate != null
-                ? `${trainer.attendance_rate}%`
-                : "—"
-        );
-        setText(
-            "[data-kpi='bookings']",
-            workouts.total_workouts ?? workouts.total ?? 0
-        );
-
-        setText(
-            "[data-dashboard-status]",
-            "Live Trainer dashboard data loaded."
-        );
+        const rows = (data.trainer && data.trainer.trainers) || [];
+        const me = rows[0] || {};
+        const today = Array.isArray(data.todays_sessions) ? data.todays_sessions : [];
+        const now = new Date();
+        const nowHm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const next = today
+            .filter((s) => s.status === "scheduled" && String(s.start_time).slice(0, 5) > nowHm)
+            .sort((x, y) => String(x.start_time).localeCompare(String(y.start_time)))[0];
+        setCard(0, "My clients", me.clients_reached ?? 0, "Members who came to your classes in the last 30 days.");
+        setCard(1, "Classes taught", me.sessions_conducted ?? 0, "Completed classes in the last 30 days.");
+        setCard(2, "Today's classes", today.length,
+            next ? `Next: ${next.class_type_name} at ${String(next.start_time).slice(0, 5)}` : "No more classes today.");
+        setCard(3, "Class fill rate", pct(me.utilization_percent), "How full your classes were (last 30 days).");
+        setText("[data-dashboard-status]", "Your trainer summary.");
     }
+
     function renderMember(data) {
-    const membership = data.membership || null;
-
-    if (membership) {
-        const planName =
-            membership.plan_name ||
-            membership.plan?.name ||
-            "Active Membership";
-
-        setText("[data-kpi='memberships']", planName);
-    } else {
-        setText("[data-kpi='memberships']", "No Membership");
+        const m = data.membership;
+        const bookings = Array.isArray(data.upcoming_bookings) ? data.upcoming_bookings : [];
+        if (m) {
+            const end = new Date(`${m.end_date}T00:00:00`);
+            const days = Math.ceil((end - new Date(new Date().toDateString())) / 86400000);
+            setCard(0, "My membership", m.plan_name || "Membership", `Status: ${m.status}`);
+            setCard(1, "Days left", m.status === "active" ? Math.max(days, 0) : "—",
+                `Ends ${end.toLocaleDateString(undefined, { dateStyle: "medium" })}`);
+        } else {
+            setCard(0, "My membership", "None", "Ask the front desk to start a membership.");
+            setCard(1, "Days left", "—", "");
+        }
+        setCard(2, "Upcoming bookings", bookings.length, "Book classes on the Bookings page.");
+        setCard(3, "Unread notifications", data.unread_notification_count ?? 0, "See them on the Notifications page.");
+        setText("[data-dashboard-status]", "Your membership at a glance.");
     }
 
-    setText("[data-kpi='revenue']", "—");
-
-    setText(
-        "[data-kpi='attendance']",
-        data.attendance_rate != null
-            ? `${data.attendance_rate}%`
-            : "—"
-    );
-
-    setText(
-        "[data-kpi='bookings']",
-        Array.isArray(data.upcoming_bookings)
-            ? data.upcoming_bookings.length
-            : 0
-    );
-
-    setText(
-        "[data-dashboard-status]",
-        "Live Member dashboard data loaded."
-    );
-}
-
-    // function renderMember(data) {
-    //     setText("[data-kpi='revenue']", "—");
-    //     setText(
-    //         "[data-kpi='memberships']",
-    //         data.membership ? "Active" : "None"
-    //     );
-    //     setText("[data-kpi='attendance']", "—");
-    //     setText(
-    //         "[data-kpi='bookings']",
-    //         Array.isArray(data.upcoming_bookings)
-    //             ? data.upcoming_bookings.length
-    //             : 0
-    //     );
-
-    //     setText(
-    //         "[data-dashboard-status]",
-    //         "Live Member dashboard data loaded."
-    //     );
-    // }
 
     async function loadDashboard() {
         // base.js checks the login (and redirects if needed) before this runs.
