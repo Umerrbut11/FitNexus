@@ -1,0 +1,58 @@
+FITNEXUS — STEP 2.2 FINAL INSTALLATION
+
+Verified dashboard routes from apps/dashboard/urls.py:
+
+    /api/v1/dashboard/business/
+    /api/v1/dashboard/trainer/
+    /api/v1/dashboard/member/
+
+COPY:
+    static/js/dashboard.js
+
+into the matching project directory.
+
+IMPORTANT:
+Your existing app shell must load dashboard.js after base.js, for example:
+
+    <script src="{% static 'js/base.js' %}"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
+
+Do not replace config/urls.py.
+Do not change apps/dashboard/urls.py.
+Do not change dashboard backend views/services/serializers.
+Do not run migrations.
+
+VERIFY:
+
+    python manage.py check
+
+Then:
+
+    python manage.py runserver
+
+Open:
+
+    http://127.0.0.1:8000/app/
+
+WHAT THIS STEP DOES:
+
+1. Reads the JWT access token from the existing login flow.
+2. Sends Authorization: Bearer <access token>.
+3. Sends X-Tenant-ID when a gym UUID is stored.
+4. Selects business/trainer/member endpoint from the stored role.
+5. Refreshes an expired access token using the existing refresh endpoint.
+6. Loads real dashboard API data into the shell KPI cards.
+7. Redirects to /login/ if authentication can no longer be refreshed.
+
+WHAT IT DOES NOT CHANGE:
+
+- Database
+- Models
+- Migrations
+- Existing JWT API
+- Tenant middleware
+- Dashboard API
+- Permissions
+
+After `manage.py check` passes, test the browser manually. Do NOT rerun the full
+355-test suite for this frontend-only change.

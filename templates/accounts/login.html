@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign in | FitNexus{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}flex-grow-1{% endblock %}
+
+{% block content %}
+<div class="login-shell">
+    <div class="login-card">
+        <div class="login-brand">
+            <div class="login-brand-mark">F</div>
+            <div>
+                <div class="login-brand-name">FitNexus</div>
+                <div class="login-brand-subtitle">Fitness Business Management</div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h1 class="h3 fw-bold mb-1">Sign in</h1>
+            <p class="text-secondary mb-0">Use your FitNexus account to continue.</p>
+        </div>
+
+        <div id="loginError" class="alert alert-danger d-none" role="alert"></div>
+
+        <form id="loginForm" novalidate>
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input
+                    type="email"
+                    class="form-control form-control-lg"
+                    id="email"
+                    name="email"
+                    autocomplete="username"
+                    required
+                    autofocus>
+                <div class="invalid-feedback">Enter your email address.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input
+                    type="password"
+                    class="form-control form-control-lg"
+                    id="password"
+                    name="password"
+                    autocomplete="current-password"
+                    required>
+                <div class="invalid-feedback">Enter your password.</div>
+            </div>
+
+            <div class="mb-4">
+                <label for="tenantId" class="form-label">
+                    Gym ID <span class="text-secondary fw-normal">(local development)</span>
+                </label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="tenantId"
+                    name="tenantId"
+                    autocomplete="off"
+                    placeholder="Optional UUID">
+                <div class="form-text">
+                    Production will normally resolve the gym from its subdomain. On localhost,
+                    enter the gym UUID when you need tenant-scoped API data.
+                </div>
+            </div>
+
+            <button id="loginButton" type="submit" class="btn btn-dark btn-lg w-100">
+                <span id="loginButtonText">Sign in</span>
+                <span id="loginSpinner" class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+            </button>
+        </form>
+
+        <div class="login-footer-note">
+            JWT authentication is provided by the existing FitNexus API.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    window.FitNexus = window.FitNexus || {};
+    window.FitNexus.api = {
+        loginUrl: "{% url 'v1:login' %}",
+        refreshUrl: "{% url 'v1:refresh' %}",
+        appUrl: "{% url 'app-shell' %}"
+    };
+</script>
+<script src="{% static 'js/auth.js' %}"></script>
+{% endblock %}

@@ -1,10 +1,436 @@
-/*
-  Project-wide custom styles layered on top of Bootstrap 5.
-  Keep this file thin — prefer Bootstrap utility classes in templates.
-  App-specific styles are added as each phase's UI work lands
-  (Phase 18: UI Polish), not before.
-*/
+:root {
+    --fn-sidebar: #111827;
+    --fn-sidebar-hover: #1d2939;
+    --fn-sidebar-active: #243044;
+    --fn-sidebar-text: #e5e7eb;
+    --fn-muted: #64748b;
+    --fn-border: #e2e8f0;
+    --fn-page: #f4f6f9;
+    --fn-card: #ffffff;
+}
+
+html,
+body {
+    min-height: 100%;
+}
 
 body {
     background-color: #f8f9fa;
+}
+
+.app-shell-body {
+    background: var(--fn-page);
+    overflow-x: hidden;
+}
+
+.app-main {
+    min-height: 0;
+}
+
+.app-layout {
+    min-height: 100vh;
+    display: flex;
+}
+
+.app-sidebar {
+    width: 236px;
+    flex: 0 0 236px;
+    background: var(--fn-sidebar);
+    color: var(--fn-sidebar-text);
+    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    z-index: 1045;
+    overflow-y: auto;
+}
+
+.sidebar-brand {
+    padding: 22px 18px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.brand-link {
+    color: inherit;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #fff;
+    color: #111827;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 20px;
+}
+
+.brand-name {
+    display: block;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.brand-subtitle {
+    display: block;
+    margin-top: 4px;
+    color: #9ca3af;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.sidebar-nav {
+    padding: 22px 14px;
+}
+
+.sidebar-section-title {
+    color: #7f8ca3;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 0 10px 9px;
+}
+
+.sidebar-link {
+    color: #e5e7eb;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 3px;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.sidebar-link i {
+    width: 18px;
+    text-align: center;
+    font-size: 14px;
+    color: #cbd5e1;
+}
+
+.sidebar-link:hover {
+    background: var(--fn-sidebar-hover);
+    color: #fff;
+}
+
+.sidebar-link.active {
+    background: var(--fn-sidebar-active);
+    color: #fff;
+    font-weight: 600;
+}
+
+.app-content-wrap {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-topbar {
+    min-height: 68px;
+    background: #fff;
+    border-bottom: 1px solid var(--fn-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 0 24px;
+}
+
+.topbar-left,
+.topbar-right,
+.user-summary {
+    display: flex;
+    align-items: center;
+}
+
+.topbar-left {
+    gap: 10px;
+}
+
+.topbar-right {
+    gap: 20px;
+}
+
+.topbar-page-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.sidebar-toggle {
+    border: 1px solid var(--fn-border);
+    color: #334155;
+    width: 38px;
+    height: 38px;
+}
+
+.tenant-summary {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 85px;
+}
+
+.tenant-summary strong {
+    font-size: 13px;
+    color: #111827;
+}
+
+.tenant-label {
+    font-size: 10px;
+    color: #64748b;
+    letter-spacing: .08em;
+}
+
+.user-summary {
+    gap: 9px;
+}
+
+.user-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.user-details {
+    display: flex;
+    flex-direction: column;
+    max-width: 190px;
+    line-height: 1.25;
+}
+
+.user-details strong {
+    color: #334155;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-details span {
+    color: #94a3b8;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-content {
+    flex: 1;
+    padding: 30px 30px 42px;
+}
+
+.content-header {
+    margin-bottom: 24px;
+}
+
+.content-eyebrow {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.content-header h1 {
+    color: #111827;
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0 0 5px;
+}
+
+.content-header p {
+    color: #64748b;
+    margin: 0;
+}
+
+.module-card {
+    background: var(--fn-card);
+    border: 1px solid #e9edf2;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+}
+
+.module-icon {
+    color: #64748b;
+    font-size: 16px;
+    margin-bottom: 14px;
+}
+
+.module-label {
+    color: #475569;
+    font-size: 13px;
+}
+
+.module-value {
+    color: #111827;
+    font-size: 28px;
+    line-height: 1;
+    font-weight: 700;
+    margin: 9px 0 12px;
+}
+
+.module-description {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.app-footer {
+    min-height: 48px;
+    padding: 0 24px;
+    background: #fff;
+    border-top: 1px solid var(--fn-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    .app-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+        box-shadow: 12px 0 30px rgba(15, 23, 42, .18);
+    }
+
+    .app-sidebar.is-open {
+        transform: translateX(0);
+    }
+
+    .sidebar-backdrop.is-visible {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, .45);
+        z-index: 1040;
+    }
+
+    .app-topbar {
+        padding: 0 16px;
+    }
+
+    .app-content {
+        padding: 24px 18px 34px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .tenant-summary,
+    .user-details {
+        display: none;
+    }
+
+    .topbar-right {
+        gap: 10px;
+    }
+
+    .app-footer {
+        padding: 12px 16px;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .content-header h1 {
+        font-size: 26px;
+    }
+}
+
+/* Step 2: authentication pages */
+.login-page {
+    background: var(--fn-page);
+}
+
+.login-shell {
+    min-height: calc(100vh - 48px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+}
+
+.login-card {
+    width: min(100%, 460px);
+    background: #fff;
+    border: 1px solid var(--fn-border);
+    border-radius: 14px;
+    padding: 34px;
+    box-shadow: 0 12px 36px rgba(15, 23, 42, .08);
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 30px;
+}
+
+.login-brand-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #111827;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 21px;
+}
+
+.login-brand-name {
+    font-weight: 800;
+    font-size: 18px;
+    color: #111827;
+}
+
+.login-brand-subtitle {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.login-footer-note {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--fn-border);
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 575.98px) {
+    .login-card {
+        padding: 26px 20px;
+        border-radius: 10px;
+    }
 }

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard | FitNexus{% endblock %}
+{% block body_class %}app-shell-body{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}app-main flex-grow-1 p-0{% endblock %}
+{% block content %}
+<div class="app-layout">
+    {% include "core/_sidebar.html" %}
+
+    <div class="app-content-wrap">
+        {% include "core/_topbar.html" %}
+
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <main class="app-content">
+            {% include "core/_messages.html" %}
+
+            <div class="content-header">
+                <div>
+                    <div class="content-eyebrow">Workspace</div>
+                    <h1>Dashboard</h1>
+                    <p>Welcome to FitNexus{% if request.tenant %}, {{ request.tenant.name }}{% endif %}.</p>
+                </div>
+            </div>
+
+            <div class="alert alert-danger d-none" role="alert" data-dashboard-error></div>
+
+            <section class="row g-3" aria-label="Dashboard metrics">
+                <div class="col-12 col-md-6 col-xl-3" id="members">
+                    <div class="module-card h-100">
+                        <div class="module-icon"><i class="bi bi-people-fill"></i></div>
+                        <div class="module-label">Members</div>
+                        <div class="module-value" data-kpi="memberships">—</div>
+                        <div class="module-description">
+                            Active memberships in this gym.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3" id="classes">
+                    <div class="module-card h-100">
+                        <div class="module-icon"><i class="bi bi-calendar3"></i></div>
+                        <div class="module-label">Revenue</div>
+                        <div class="module-value" data-kpi="revenue">—</div>
+                        <div class="module-description">
+                            Total revenue reported by the dashboard API.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3" id="bookings">
+                    <div class="module-card h-100">
+                        <div class="module-icon"><i class="bi bi-journal-check"></i></div>
+                        <div class="module-label">Bookings</div>
+                        <div class="module-value" data-kpi="bookings">—</div>
+                        <div class="module-description">
+                            Booking activity reported by the dashboard API.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3" id="attendance">
+                    <div class="module-card h-100">
+                        <div class="module-icon"><i class="bi bi-check2-circle"></i></div>
+                        <div class="module-label">Attendance</div>
+                        <div class="module-value" data-kpi="attendance">—</div>
+                        <div class="module-description">
+                            Attendance rate reported by the dashboard API.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="small text-muted mt-3" data-dashboard-status>
+                Loading dashboard data…
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    window.FitNexus = window.FitNexus || {};
+    window.FitNexus.api = {
+        loginUrl: "{% url 'web-login' %}",
+        refreshUrl: "{% url 'v1:refresh' %}",
+        logoutUrl: "{% url 'v1:logout' %}",
+        appUrl: "{% url 'app-shell' %}"
+    };
+</script>
+<script src="{% static 'js/dashboard_tenant_fix.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

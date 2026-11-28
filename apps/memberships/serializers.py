@@ -36,12 +36,15 @@ class MembershipPlanSerializer(serializers.ModelSerializer):
 
 
 class MembershipSerializer(serializers.ModelSerializer):
+    plan_name = serializers.CharField(source="plan.name", read_only=True)
+
     class Meta:
         model = Membership
         fields = [
             "id",
             "user",
             "plan",
+            "plan_name",
             "status",
             "start_date",
             "end_date",
@@ -49,7 +52,12 @@ class MembershipSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "plan_name",
+            "created_at",
+            "updated_at",
+        ]
 
     def __init__(self, *args, **kwargs):
         """
@@ -70,4 +78,6 @@ class MembershipSerializer(serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
         if request is not None and getattr(request, "tenant", None) is not None:
-            self.fields["plan"].queryset = MembershipPlan.objects.for_tenant(request.tenant)
+            self.fields["plan"].queryset = MembershipPlan.objects.for_tenant(
+                request.tenant
+            )

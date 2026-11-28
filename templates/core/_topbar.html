@@ -1,0 +1,33 @@
+<header class="app-topbar">
+    <div class="topbar-left">
+        <button
+            class="btn sidebar-toggle d-lg-none"
+            type="button"
+            id="sidebarToggle"
+            aria-controls="appSidebar"
+            aria-expanded="false"
+            aria-label="Open navigation">
+            <i class="bi bi-list"></i>
+        </button>
+        <div class="topbar-page-title">Dashboard</div>
+    </div>
+
+    <div class="topbar-right">
+        <div class="tenant-summary">
+            <span class="tenant-label">GYM</span>
+            <strong>{% if request.tenant %}{{ request.tenant.name }}{% else %}<span id="currentTenantId">FitNexus</span>{% endif %}</strong>
+        </div>
+
+        <div class="user-summary">
+            <span class="user-avatar" id="currentUserAvatar">G</span>
+            <div class="user-details">
+                <strong id="currentUserEmail">Guest</strong>
+                <span>Signed in</span>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="logoutButton">
+            Logout
+        </button>
+    </div>
+</header>

@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import GymMembership
 from apps.accounts.permissions import HasGymRole
 from apps.core.permissions import IsTenantScoped
 from apps.tenants.models import Gym
@@ -85,7 +86,13 @@ class GymProfileView(APIView):
         return [IsAuthenticated(), IsTenantScoped(), HasGymRole(*ANY_ROLE)()]
 
     def get(self, request):
-        return Response(GymSerializer(request.tenant).data)
+        data = GymSerializer(request.tenant).data
+        data["role"] = GymMembership.objects.get(
+            gym=request.tenant,
+            user=request.user,
+            is_active=True,
+        ).role
+        return Response(data)
 
     def patch(self, request):
         serializer = GymSerializer(request.tenant, data=request.data, partial=True)

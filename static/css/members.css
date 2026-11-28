@@ -1,0 +1,15 @@
+.member-table th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #64748b;
+    background: #f8fafc;
+    white-space: nowrap;
+}
+.member-table td {
+    padding: 14px 16px;
+}
+.member-table .badge {
+    font-weight: 600;
+    text-transform: capitalize;
+}

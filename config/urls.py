@@ -2,7 +2,9 @@
 Root URL configuration.
 
 API routes are versioned under /api/v1/ from day one.
-Each domain app registers its own URLs here as features are implemented.
+The server-rendered web application is kept separate from the API:
+  /login/ -> JWT login page
+  /app/   -> authenticated application shell
 """
 
 from django.contrib import admin
@@ -14,14 +16,13 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.accounts.web_views import LoginPageView
+from apps.core.views import app_shell
+from apps.memberships.web_views import members_page
+
 
 def health_check(request):
-    """
-    Simple liveness endpoint.
-
-    Used by Docker/load balancers to verify
-    the Django process is running.
-    """
+    """Simple liveness endpoint."""
     return JsonResponse(
         {
             "status": "ok",
@@ -31,9 +32,7 @@ def health_check(request):
 
 
 def home(request):
-    """
-    Root endpoint for quick project verification.
-    """
+    """Root endpoint for quick project verification."""
     return JsonResponse(
         {
             "project": "FitNexus",
@@ -45,7 +44,6 @@ def home(request):
 
 # Version 1 API routes
 api_v1_patterns = [
-    # API documentation
     path(
         "schema/",
         SpectacularAPIView.as_view(),
@@ -57,94 +55,60 @@ api_v1_patterns = [
         name="docs",
     ),
 
-    # Authentication routes
+    # Authentication API remains unchanged.
     path(
         "accounts/",
         include("apps.accounts.urls"),
     ),
 
-    # Memberships API
     path(
         "memberships/",
         include("apps.memberships.urls"),
     ),
-
-    # Classes API
+    path(
+        "members/",
+        include("apps.memberships.member_urls"),
+    ),
     path(
         "classes/",
         include("apps.classes.urls"),
     ),
-
-    # Attendance API
     path(
         "attendance/",
         include("apps.attendance.urls"),
     ),
-
-    # Trainers API
-    # Uses an empty prefix because apps.trainers.urls already registers
-    # its own top-level paths (trainers/, certifications/,
-    # trainer-availability/) on its router — prefixing with "trainers/"
-    # here would double-nest them (e.g. /api/v1/trainers/trainers/).
     path(
         "",
         include("apps.trainers.urls"),
     ),
-
-    # Bookings API
-    # Empty prefix, same reasoning as Trainers above: apps.bookings.urls
-    # already registers its own top-level "bookings/" path on its router.
     path(
         "",
         include("apps.bookings.urls"),
     ),
-
-    # Workouts API
-    # Empty prefix, same reasoning as Trainers/Bookings above: apps.workouts.urls
-    # already registers its own top-level paths on its router.
     path(
         "",
         include("apps.workouts.urls"),
     ),
-
-    # Analytics API
-    # Empty prefix; apps.analytics.urls already declares full paths
-    # (analytics/memberships/, analytics/revenue/, etc.) directly,
-    # since it uses plain path() entries rather than a router.
     path(
         "",
         include("apps.analytics.urls"),
     ),
-
-    # Reports API
-    # Empty prefix, same reasoning as every prior addition above.
     path(
         "",
         include("apps.reports.urls"),
     ),
-
-    # Notifications API
-    # Empty prefix, same reasoning as every prior addition above.
     path(
         "",
         include("apps.notifications.urls"),
     ),
-
-    # Payments API
-    # Empty prefix, same reasoning as every prior addition above.
     path(
         "",
         include("apps.payments.urls"),
     ),
-
-    # Dashboard API
-    # Empty prefix, same reasoning as every prior addition above.
     path(
         "",
         include("apps.dashboard.urls"),
     ),
-
-    # Tenant Management API
     path(
         "tenants/",
         include("apps.tenants.urls"),
@@ -153,27 +117,46 @@ api_v1_patterns = [
 
 
 urlpatterns = [
-    # Root check
+    # Existing API verification endpoint remains unchanged.
     path(
         "",
         home,
         name="home",
     ),
 
-    # Django admin
+    # Web authentication page.
+    path(
+        "login/",
+        LoginPageView.as_view(),
+        name="web-login",
+    ),
+
+    # Authenticated web application shell.
+    path(
+        "app/",
+        app_shell,
+        name="app-shell",
+    ),
+    path(
+        "app/members/",
+        members_page,
+        name="members-page",
+    ),
+
+    # Django admin.
     path(
         "admin/",
         admin.site.urls,
     ),
 
-    # Health check
+    # Health check.
     path(
         "health/",
         health_check,
         name="health-check",
     ),
 
-    # API v1
+    # API v1.
     path(
         "api/v1/",
         include(

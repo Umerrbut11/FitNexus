@@ -1,0 +1,29 @@
+FITNEXUS STEP 2.3 — DASHBOARD ROLE FIX
+
+Copy this file into the existing project, preserving the folder path:
+
+static/js/dashboard.js
+
+What this fixes:
+1. Uses the same sessionStorage keys as auth.js/base.js.
+2. Sends X-Tenant-ID from fitnexus.tenantId.
+3. Does not use User.role for tenant authorization.
+4. Detects the actual GymMembership role using the existing dashboard APIs.
+5. Owner/Manager -> business dashboard.
+6. Trainer -> trainer dashboard.
+7. Member/Front Desk/other active roles -> member dashboard fallback.
+8. Caches the detected role for the selected gym.
+9. Does not modify models, migrations, JWT, permissions, or API endpoints.
+
+After copying:
+1. Stop the Django server with CTRL+C.
+2. Start it again:
+   python manage.py runserver
+3. In Chrome press CTRL+F5 on the FitNexus page.
+4. Log in again if necessary.
+
+Important:
+The first page load for a Member or Trainer may show 403 entries in the Django
+terminal for the role-probe endpoints before the correct endpoint returns 200.
+Those 403 responses are expected authorization checks, not a backend failure.
+After the role is cached, subsequent dashboard loads use the correct endpoint.

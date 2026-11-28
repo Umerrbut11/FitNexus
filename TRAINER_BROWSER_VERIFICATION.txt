@@ -1,0 +1,69 @@
+FITNEXUS — TRAINER BROWSER VERIFICATION
+==========================================
+
+Purpose
+-------
+Verify the existing Trainer login and role-based dashboard routing.
+This step is verification only. Do NOT modify Django code, models, migrations,
+authentication logic, or dashboard routing unless the verification fails.
+
+Trainer test credentials
+------------------------
+Email: trainer@fitnexus.test
+Password: Trainer123!
+
+Expected browser flow
+---------------------
+1. Start the Django development server from the project root:
+
+   python manage.py runserver
+
+2. Open:
+   http://127.0.0.1:8000/login/
+
+3. If currently logged in as Owner:
+   - Click Logout.
+   - Return to the login page.
+
+4. Log in as the Trainer using the credentials above.
+
+5. Open Chrome DevTools:
+   - Press F12, or Ctrl + Shift + I.
+   - Select Network.
+   - Reload / open the dashboard if necessary.
+
+6. Expected API request:
+   GET /api/v1/tenants/me/       -> 200
+   GET /api/v1/dashboard/trainer/ -> 200
+
+7. The Trainer session must NOT request:
+   GET /api/v1/dashboard/business/
+   GET /api/v1/dashboard/member/
+
+8. Capture the Django server log after the Trainer login and send it back
+   for verification.
+
+PASS criteria
+-------------
+- Trainer login returns HTTP 200.
+- /api/v1/tenants/me/ returns HTTP 200.
+- /api/v1/dashboard/trainer/ returns HTTP 200.
+- No /api/v1/dashboard/business/ request occurs for the Trainer dashboard.
+- No /api/v1/dashboard/member/ request occurs for the Trainer dashboard.
+- The displayed dashboard is the Trainer dashboard.
+
+What to send back
+-----------------
+Send the server log lines covering the Trainer login and dashboard load.
+A screenshot of Chrome DevTools > Network is also useful.
+
+Important
+---------
+Do not delete Local Storage/session data, tokens, or project files.
+Do not make code changes during this verification step.
+
+Known unrelated Chrome request
+------------------------------
+A request such as:
+  /.well-known/appspecific/com.chrome.devtools.json
+returning 404 is a Chrome/DevTools request and is unrelated to FitNexus.

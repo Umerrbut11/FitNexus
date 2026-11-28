@@ -136,12 +136,34 @@ class TenantManagementTestCase(APITestCase):
         resp = self.client.get(reverse("v1:tenant-me"))
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data["slug"], "ironclad")
+        self.assertEqual(resp.data["role"], "owner")
 
     def test_get_current_gym_profile_member_role_allowed(self):
         self._auth(self.member)
         resp = self.client.get(reverse("v1:tenant-me"))
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data["slug"], "ironclad")
+        self.assertEqual(resp.data["role"], "member")
+
+    def test_get_current_gym_profile_returns_per_gym_roles(self):
+        for role in ("manager", "trainer"):
+            user = User.objects.create_user(
+                username=f"{role}_user",
+                email=f"{role}@ironclad.example",
+                password="Password123!",
+            )
+            GymMembership.objects.create(
+                gym=self.gym,
+                user=user,
+                role=role,
+                is_active=True,
+            )
+
+            self._auth(user)
+            resp = self.client.get(reverse("v1:tenant-me"))
+
+            self.assertEqual(resp.status_code, status.HTTP_200_OK)
+            self.assertEqual(resp.data["role"], role)
 
     def test_get_current_gym_profile_unresolved_tenant_fails(self):
         self.client.force_authenticate(user=self.owner)
