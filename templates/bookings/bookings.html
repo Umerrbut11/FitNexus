@@ -1,0 +1,42 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block description %}Class bookings: who is coming, who attended, and cancellations.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-dark" id="addBookingButton" hidden><i class="bi bi-journal-plus me-1"></i>New booking</button>
+{% endblock %}
+{% block page_body %}
+<form class="module-card page-form mb-3" id="bookingForm" hidden novalidate>
+    <h2>Book a member into a class</h2>
+    <div class="row g-3">
+        <div class="col-md-5"><label class="form-label" for="bookingMember">Member</label>
+            <select class="form-select" id="bookingMember" name="user" required></select></div>
+        <div class="col-md-7"><label class="form-label" for="bookingSession">Class session</label>
+            <select class="form-select" id="bookingSession" name="session" required></select>
+            <div class="form-text">Scheduled sessions in the next 14 days.</div></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Book</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<div class="module-card mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4"><label class="visually-hidden" for="bookingStatusFilter">Status</label>
+            <select class="form-select" id="bookingStatusFilter">
+                <option value="">All bookings</option><option value="confirmed" selected>Confirmed</option>
+                <option value="attended">Attended</option><option value="no_show">No-show</option>
+                <option value="cancelled">Cancelled</option></select></div>
+        <div class="col-md-5"><label class="visually-hidden" for="bookingSearch">Search</label>
+            <input class="form-control" id="bookingSearch" placeholder="Search member or class"></div>
+        <div class="col-md-3 text-md-end small text-muted" id="bookingCount">—</div>
+    </div>
+</div>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Member</th><th>Class</th><th>When</th><th>Status</th><th>Booked</th><th class="text-end">Action</th></tr></thead>
+            <tbody id="bookingsBody"><tr><td colspan="6" class="text-center text-muted py-5">Loading bookings…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/bookings.js' %}"></script>{% endblock %}

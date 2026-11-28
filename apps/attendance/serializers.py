@@ -7,19 +7,31 @@ Serializer for the Attendance API.
 
 from rest_framework import serializers
 
+from apps.accounts.models import GymMembership
 from apps.attendance.models import CheckIn
 from apps.bookings.models import Booking
+from apps.core.display import UserEmailField, UserNameField
+
+# Staff who may be recorded as processing a manual check-in.
+CHECK_IN_STAFF_ROLES = ("owner", "manager", "front_desk")
 
 
 class CheckInSerializer(serializers.ModelSerializer):
+    member_name = UserNameField("user")
+    member_email = UserEmailField("user")
+    checked_in_by_name = UserNameField("checked_in_by")
+
     class Meta:
         model = CheckIn
         fields = [
             "id",
             "user",
+            "member_name",
+            "member_email",
             "booking",
             "method",
             "checked_in_by",
+            "checked_in_by_name",
             "notes",
             "checked_in_at",
             "created_at",
@@ -41,6 +53,15 @@ class CheckInSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if request is not None and getattr(request, "tenant", None) is not None:
             self.fields["booking"].queryset = Booking.objects.for_tenant(request.tenant)
+            # Security review 2026-11-28: `user` and `checked_in_by` used to
+            # accept any user id in the system (other gyms included).
+            active = GymMembership.objects.filter(gym=request.tenant, is_active=True)
+            self.fields["user"].queryset = self.fields["user"].queryset.filter(
+                id__in=active.values_list("user_id", flat=True)
+            )
+            self.fields["checked_in_by"].queryset = self.fields["checked_in_by"].queryset.filter(
+                id__in=active.filter(role__in=CHECK_IN_STAFF_ROLES).values_list("user_id", flat=True)
+            )
 
     def validate(self, attrs):
         """

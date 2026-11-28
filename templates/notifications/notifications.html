@@ -1,0 +1,37 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block eyebrow %}Business{% endblock %}
+{% block description %}Messages about payments, memberships and bookings.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-outline-dark" id="markAllButton"><i class="bi bi-check2-all me-1"></i>Mark all as read</button>
+{% endblock %}
+{% block page_body %}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="module-card mb-3">
+            <div class="btn-group" role="group" aria-label="Show">
+                <input type="radio" class="btn-check" name="show" id="showUnread" value="unread" checked>
+                <label class="btn btn-outline-dark btn-sm" for="showUnread">Unread</label>
+                <input type="radio" class="btn-check" name="show" id="showAll" value="all">
+                <label class="btn btn-outline-dark btn-sm" for="showAll">All</label>
+            </div>
+            <span class="small text-muted ms-2" id="notificationCount"></span>
+        </div>
+        <div class="module-card p-0 overflow-hidden" id="notificationList"><div class="text-center text-muted py-5">Loading…</div></div>
+    </div>
+    <div class="col-lg-4">
+        <form class="module-card" id="preferencesForm">
+            <h2 class="section-title mt-0">How to reach me</h2>
+            <p class="small text-muted">In-app notifications are always on.</p>
+            <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="prefEmail" name="email_enabled">
+                <label class="form-check-label" for="prefEmail">Email</label></div>
+            <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="prefSms" name="sms_enabled">
+                <label class="form-check-label" for="prefSms">SMS</label></div>
+            <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="prefPush" name="push_enabled">
+                <label class="form-check-label" for="prefPush">Phone push</label></div>
+            <button class="btn btn-dark btn-sm" type="submit">Save preferences</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/notifications.js' %}"></script>{% endblock %}

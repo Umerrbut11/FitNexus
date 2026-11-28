@@ -38,7 +38,7 @@ class BookingViewSet(viewsets.ModelViewSet):
     serializer_class = BookingSerializer
 
     def get_queryset(self):
-        queryset = Booking.objects.for_tenant(self.request.tenant)
+        queryset = Booking.objects.for_tenant(self.request.tenant).select_related("user", "session__class_type")
         if HasGymRole(*STAFF_ROLES)().has_permission(self.request, self):
             return queryset
         return queryset.filter(user=self.request.user)

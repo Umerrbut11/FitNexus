@@ -188,7 +188,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-        document.querySelector("[data-nav-page='payments']")?.classList.add("active");
+        document.querySelector(".sidebar-link[data-nav-page='payments']")?.classList.add("active");
         $("confirmForm").addEventListener("submit", async (event) => {
             event.preventDefault();
             const note = $("confirmNote").value.trim();

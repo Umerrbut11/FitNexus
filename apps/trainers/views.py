@@ -41,7 +41,7 @@ class TrainerViewSet(viewsets.ModelViewSet):
     serializer_class = TrainerSerializer
 
     def get_queryset(self):
-        queryset = Trainer.objects.for_tenant(self.request.tenant)
+        queryset = Trainer.objects.for_tenant(self.request.tenant).select_related("user")
 
         is_staff = HasGymRole("owner", "manager")().has_permission(
             self.request, self

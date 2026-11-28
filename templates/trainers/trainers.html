@@ -1,0 +1,55 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block description %}Coaches at your gym: specialties, certifications and weekly availability.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-outline-dark" id="addAvailabilityButton" hidden><i class="bi bi-clock me-1"></i>Add availability</button>
+<button class="btn btn-dark" id="addTrainerButton" hidden><i class="bi bi-person-plus me-1"></i>Add trainer</button>
+{% endblock %}
+{% block page_body %}
+<form class="module-card page-form mb-3" id="trainerForm" hidden novalidate>
+    <h2>Add trainer</h2>
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="trainerUser">Staff member</label>
+            <select class="form-select" id="trainerUser" name="user" required></select>
+            <div class="form-text">Only gym staff without a trainer profile are listed.</div></div>
+        <div class="col-md-3"><label class="form-label" for="trainerYears">Years of experience</label>
+            <input class="form-control" id="trainerYears" name="years_of_experience" type="number" min="0" max="80" value="0"></div>
+        <div class="col-md-3"><label class="form-label" for="trainerSpecialties">Specialties</label>
+            <input class="form-control" id="trainerSpecialties" name="specialties" maxlength="255" placeholder="Strength, Yoga"></div>
+        <div class="col-12"><label class="form-label" for="trainerBio">Bio</label>
+            <textarea class="form-control" id="trainerBio" name="bio" rows="2"></textarea></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save trainer</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<form class="module-card page-form mb-3" id="availabilityForm" hidden novalidate>
+    <h2>Add weekly availability</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label" for="availabilityTrainer">Trainer</label>
+            <select class="form-select" id="availabilityTrainer" name="trainer" required></select></div>
+        <div class="col-md-3"><label class="form-label" for="availabilityDay">Day</label>
+            <select class="form-select" id="availabilityDay" name="day_of_week" required>
+                <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+                <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option>
+                <option value="6">Sunday</option></select></div>
+        <div class="col-md-2"><label class="form-label" for="availabilityStart">From</label>
+            <input class="form-control" id="availabilityStart" name="start_time" type="time" required></div>
+        <div class="col-md-2"><label class="form-label" for="availabilityEnd">To</label>
+            <input class="form-control" id="availabilityEnd" name="end_time" type="time" required></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save availability</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Trainer</th><th>Specialties</th><th>Experience</th><th>Certifications</th><th>Weekly availability</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody id="trainersBody"><tr><td colspan="7" class="text-center text-muted py-5">Loading trainers…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+<div class="small text-muted mt-3" id="trainersStatus"></div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/trainers.js' %}"></script>{% endblock %}

@@ -19,6 +19,7 @@ addition to rejecting them server-side.
 from rest_framework import serializers
 
 from apps.accounts.models import GymMembership
+from apps.core.display import UserEmailField, UserNameField
 from apps.trainers.models import Certification, Trainer, TrainerAvailability
 
 
@@ -109,6 +110,9 @@ class TrainerAvailabilitySerializer(serializers.ModelSerializer):
 
 
 class TrainerSerializer(serializers.ModelSerializer):
+    user_name = UserNameField("user")
+    user_email = UserEmailField("user")
+
     certifications = CertificationSerializer(many=True, read_only=True)
     availability_slots = TrainerAvailabilitySerializer(many=True, read_only=True)
 
@@ -117,6 +121,8 @@ class TrainerSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "user",
+            "user_name",
+            "user_email",
             "bio",
             "specialties",
             "years_of_experience",

@@ -184,7 +184,7 @@
         $("memberStartDate").addEventListener("change", () => { $("memberEndDate").value = ""; calculateEndDate(); });
         document.querySelector(".topbar-page-title").textContent = "Members";
         document.querySelectorAll(".sidebar-link").forEach((link) => link.classList.remove("active"));
-        document.querySelector("[data-nav-page='members']")?.classList.add("active");
+        document.querySelector(".sidebar-link[data-nav-page='members']")?.classList.add("active");
         try { await loadPlans(); await loadMembers(); } catch (error) { console.error(error); setStatus("Unable to load member data.", error.message); }
     }
 

@@ -30,7 +30,7 @@ class CheckInViewSet(viewsets.ModelViewSet):
     serializer_class = CheckInSerializer
 
     def get_queryset(self):
-        queryset = CheckIn.objects.for_tenant(self.request.tenant)
+        queryset = CheckIn.objects.for_tenant(self.request.tenant).select_related("user", "checked_in_by")
         if HasGymRole("owner", "manager", "front_desk")().has_permission(self.request, self):
             return queryset
         return queryset.filter(user=self.request.user)

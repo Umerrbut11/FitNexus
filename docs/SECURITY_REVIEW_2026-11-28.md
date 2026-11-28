@@ -42,6 +42,18 @@ payment, fake Easypaisa "status=0000" redirect, cross-gym verify. See `docs/PAYM
 - Dashboard role: already read from `/api/v1/tenants/me/` (no probing); nothing to change.
 - Three unused imports removed; `ruff check apps config` is clean.
 
+- **Foreign user ids (found while building the new pages).** `ClassSchedule/ClassSession.instructor`,
+  `CheckIn.user`, `CheckIn.checked_in_by` and `Membership.user` accepted ANY user id in the system. Staff of one
+  gym could attach a user from another gym, and the new name fields would then have shown that person's name
+  and email. Now: instructor = this gym's active owner/manager/trainer; check-in user and membership user = this
+  gym's active members; checked_in_by = this gym's active owner/manager/front desk. Tests:
+  `ForeignUserIdTests` in `apps/core/test_security_regressions.py` (7).
+- New read-only endpoint `GET /api/v1/tenants/staff/` (owner, manager, front desk only; this gym only) for the
+  page pickers. Tests: `apps/core/test_web_pages.py`.
+
 ## Still open (decide / do later)
 - Dev-only tools with advisories: pytest 8.3.4, black 24.10.0 (not deployed; upgrade when convenient).
 - Add a Content-Security-Policy header before going public (Bootstrap is loaded from a CDN, so the policy must allow it).
+- Members cannot see the class timetable (classes API is staff-only), so they cannot book themselves from the web
+  app yet. Needs a decision: a member-safe "upcoming classes" endpoint.
+- Analytics "most active members" / "trainers" show usernames rather than full names (in `apps/analytics`).

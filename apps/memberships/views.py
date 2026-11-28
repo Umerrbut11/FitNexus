@@ -58,7 +58,7 @@ class MembershipViewSet(viewsets.ModelViewSet):
     serializer_class = MembershipSerializer
 
     def get_queryset(self):
-        queryset = Membership.objects.for_tenant(self.request.tenant)
+        queryset = Membership.objects.for_tenant(self.request.tenant).select_related("user", "plan")
         if HasGymRole("owner", "manager", "front_desk")().has_permission(self.request, self):
             return queryset
         return queryset.filter(user=self.request.user)

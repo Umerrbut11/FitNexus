@@ -17,7 +17,16 @@ from drf_spectacular.views import (
 )
 
 from apps.accounts.web_views import LoginPageView
-from apps.core.views import app_shell
+from apps.core.views import (
+    app_shell,
+    attendance_page,
+    bookings_page,
+    classes_page,
+    memberships_page,
+    notifications_page,
+    reports_page,
+    trainers_page,
+)
 from apps.memberships.web_views import members_page
 from apps.payments.gateway_views import payment_result_page
 from apps.payments.web_views import payments_page
@@ -150,6 +159,13 @@ urlpatterns = [
         payments_page,
         name="payments-page",
     ),
+    path("app/trainers/", trainers_page, name="trainers-page"),
+    path("app/classes/", classes_page, name="classes-page"),
+    path("app/bookings/", bookings_page, name="bookings-page"),
+    path("app/attendance/", attendance_page, name="attendance-page"),
+    path("app/memberships/", memberships_page, name="memberships-page"),
+    path("app/reports/", reports_page, name="reports-page"),
+    path("app/notifications/", notifications_page, name="notifications-page"),
 
     # Where JazzCash / Easypaisa customers land after paying.
     path(

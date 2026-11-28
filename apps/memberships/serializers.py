@@ -14,6 +14,7 @@ tenant-isolation convention.
 
 from rest_framework import serializers
 
+from apps.core.display import UserEmailField, UserNameField
 from apps.memberships.models import Membership, MembershipPlan
 
 
@@ -37,12 +38,16 @@ class MembershipPlanSerializer(serializers.ModelSerializer):
 
 class MembershipSerializer(serializers.ModelSerializer):
     plan_name = serializers.CharField(source="plan.name", read_only=True)
+    member_name = UserNameField("user")
+    member_email = UserEmailField("user")
 
     class Meta:
         model = Membership
         fields = [
             "id",
             "user",
+            "member_name",
+            "member_email",
             "plan",
             "plan_name",
             "status",
@@ -81,3 +86,12 @@ class MembershipSerializer(serializers.ModelSerializer):
             self.fields["plan"].queryset = MembershipPlan.objects.for_tenant(
                 request.tenant
             )
+            # Security review 2026-11-28: `user` used to accept any user id
+            # in the system, so staff could attach (and then read the email
+            # of) a user from another gym. Only this gym's active members now.
+            from apps.accounts.models import GymMembership
+
+            member_ids = GymMembership.objects.filter(gym=request.tenant, is_active=True).values_list(
+                "user_id", flat=True
+            )
+            self.fields["user"].queryset = self.fields["user"].queryset.filter(id__in=member_ids)

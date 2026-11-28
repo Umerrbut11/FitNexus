@@ -1,0 +1,112 @@
+/* Bookings page: staff see all bookings and can book / mark attended / no-show;
+   everyone else sees their own and can cancel them. */
+(function () {
+    "use strict";
+
+    const { api, auth, util } = window.FitNexus;
+    const $ = (id) => document.getElementById(id);
+    const STAFF = ["owner", "manager", "front_desk"];
+    const TONE = { confirmed: "primary", attended: "success", no_show: "warning", cancelled: "secondary" };
+    const LABEL = { confirmed: "Confirmed", attended: "Attended", no_show: "No-show", cancelled: "Cancelled" };
+    const state = { role: "", bookings: [] };
+    const isStaff = () => util.roleIn(state.role, STAFF);
+
+    function error(message) { util.showMessage($("pageError"), message, true); }
+    function notice(message) { util.showMessage($("pageNotice"), message, false); }
+
+    function actions(b) {
+        if (b.status !== "confirmed") return "";
+        const id = util.escapeHtml(b.id);
+        const staff = isStaff()
+            ? `<button class="btn btn-sm btn-outline-success" data-status="attended" data-id="${id}">Attended</button>
+               <button class="btn btn-sm btn-outline-warning" data-status="no_show" data-id="${id}">No-show</button>` : "";
+        return `<div class="d-inline-flex gap-1">${staff}<button class="btn btn-sm btn-outline-danger" data-status="cancelled" data-id="${id}">Cancel</button></div>`;
+    }
+
+    function render() {
+        const status = $("bookingStatusFilter").value;
+        const q = $("bookingSearch").value.trim().toLowerCase();
+        const items = state.bookings
+            .filter((b) => !status || b.status === status)
+            .filter((b) => !q || `${b.member_name} ${b.member_email} ${b.class_name}`.toLowerCase().includes(q))
+            .sort((a, b) => `${a.session_date}${a.session_start_time}`.localeCompare(`${b.session_date}${b.session_start_time}`));
+        util.rows($("bookingsBody"), items, (b) => `
+            <tr>
+                <td><strong>${util.escapeHtml(b.member_name)}</strong><div class="small text-muted">${util.escapeHtml(b.member_email)}</div></td>
+                <td>${util.escapeHtml(b.class_name)}</td>
+                <td>${util.escapeHtml(util.date(b.session_date))} · ${util.escapeHtml(util.time(b.session_start_time))}</td>
+                <td>${util.badge(LABEL[b.status] || b.status, TONE[b.status])}</td>
+                <td class="small text-muted">${util.escapeHtml(util.dateTime(b.booked_at))}</td>
+                <td class="text-end">${actions(b)}</td>
+            </tr>`, 6, "No bookings match.");
+        $("bookingCount").textContent = `${items.length} of ${state.bookings.length} booking(s)`;
+    }
+
+    async function load() {
+        try {
+            state.bookings = await api.loadAll("/api/v1/bookings/");
+            render();
+        } catch (e) {
+            error(e.message);
+        }
+    }
+
+    async function loadFormChoices() {
+        try {
+            const members = await api.loadAll("/api/v1/members/?active=true");
+            util.fillSelect($("bookingMember"), members, (m) => m.id,
+                (m) => `${`${m.first_name} ${m.last_name}`.trim() || m.email} — ${m.email}`, "Choose a member");
+            const start = new Date();
+            const end = new Date(start.getTime() + 14 * 86400000);
+            const response = await api.fetch(`/api/v1/classes/calendar/?status=scheduled&start_date=${start.toISOString().slice(0, 10)}&end_date=${end.toISOString().slice(0, 10)}`);
+            const sessions = response.ok ? (await response.json()).sessions : [];
+            util.fillSelect($("bookingSession"), sessions, (s) => s.id,
+                (s) => `${util.date(s.date)} ${util.time(s.start_time)} — ${s.class_type_name} (${s.instructor_name})`, "Choose a session");
+        } catch (e) {
+            error(e.message);
+        }
+    }
+
+    $("bookingStatusFilter").addEventListener("change", render);
+    $("bookingSearch").addEventListener("input", render);
+    $("addBookingButton").addEventListener("click", () => util.toggle($("bookingForm"), true));
+
+    $("bookingForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        const response = await api.fetch("/api/v1/bookings/", { method: "POST", body: JSON.stringify(util.formValues(form)) });
+        if (!response.ok) { error(await api.errorText(response, "Could not create the booking.")); return; }
+        util.showMessage($("pageError"), "");
+        form.reset();
+        util.toggle(form, false);
+        notice("Booking created.");
+        load();
+    });
+
+    document.addEventListener("click", (event) => {
+        const close = event.target.closest("[data-close-form]");
+        if (close) { util.toggle(close.closest("form"), false); return; }
+        const button = event.target.closest("[data-status][data-id]");
+        if (!button) return;
+        const run = async () => {
+            const response = await api.fetch(`/api/v1/bookings/${encodeURIComponent(button.dataset.id)}/`, {
+                method: "PATCH", body: JSON.stringify({ status: button.dataset.status }),
+            });
+            if (!response.ok) { error(await api.errorText(response, "Could not update the booking.")); return; }
+            notice(`Booking marked ${LABEL[button.dataset.status].toLowerCase()}.`);
+            load();
+        };
+        if (button.dataset.status === "cancelled") util.confirmClick(button, run); else run();
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        if (!(await window.FitNexus.ready)) return;
+        state.role = await auth.resolveRole();
+        if (isStaff()) {
+            util.toggle($("addBookingButton"), true);
+            loadFormChoices();
+        }
+        load();
+    });
+})();

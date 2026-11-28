@@ -1,0 +1,21 @@
+/* Shared styles for the app pages built on templates/core/app_page.html. */
+.page-form[hidden] { display: none !important; }
+.page-form { border-left: 4px solid #212529; }
+.page-form h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: .75rem; }
+.section-title { font-size: 1.05rem; font-weight: 700; margin: 1.5rem 0 .75rem; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
+.kpi { background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: .75rem; padding: .9rem 1rem; }
+.kpi-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+.kpi-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.kpi-note { font-size: .8rem; color: #6c757d; }
+.notification-item { border-bottom: 1px solid rgba(0,0,0,.06); padding: .9rem 1rem; }
+.notification-item:last-child { border-bottom: 0; }
+.notification-item.is-unread { background: #f4f8ff; }
+.notification-item.is-unread .notification-title::before {
+    content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%;
+    background: #0d6efd; margin-right: .4rem; vertical-align: middle;
+}
+.bar-row { display: grid; grid-template-columns: minmax(90px, 30%) 1fr 3.5rem; gap: .5rem; align-items: center; font-size: .875rem; margin-bottom: .35rem; }
+.bar-track { background: #eef0f3; border-radius: 999px; height: .55rem; overflow: hidden; }
+.bar-fill { background: #212529; height: 100%; border-radius: 999px; }
+.report-data { max-height: 360px; overflow: auto; font-size: .8rem; background: #f8f9fa; border-radius: .5rem; padding: .75rem; }

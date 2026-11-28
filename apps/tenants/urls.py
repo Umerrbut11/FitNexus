@@ -5,7 +5,7 @@ URL routing for Tenant Management and Gym Onboarding API.
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from apps.tenants.views import GymOnboardingView, GymProfileView, GymViewSet
+from apps.tenants.views import GymOnboardingView, GymProfileView, GymStaffView, GymViewSet
 
 router = DefaultRouter()
 router.register("gyms", GymViewSet, basename="gym")
@@ -13,5 +13,6 @@ router.register("gyms", GymViewSet, basename="gym")
 urlpatterns = [
     path("onboard/", GymOnboardingView.as_view(), name="tenant-onboard"),
     path("me/", GymProfileView.as_view(), name="tenant-me"),
+    path("staff/", GymStaffView.as_view(), name="tenant-staff"),
     path("", include(router.urls)),
 ]

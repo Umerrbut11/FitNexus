@@ -28,3 +28,13 @@ app_shell = app_page("core/app_shell.html", "Dashboard", "dashboard")
 @method_decorator(ensure_csrf_cookie, name="dispatch")
 class CsrfTemplateView(TemplateView):
     pass
+
+
+# Pages added 2026-11-28 (each has templates/<app>/<name>.html + static/js/<name>.js).
+trainers_page = app_page("trainers/trainers.html", "Trainers", "trainers")
+classes_page = app_page("classes/classes.html", "Classes", "classes")
+bookings_page = app_page("bookings/bookings.html", "Bookings", "bookings")
+attendance_page = app_page("attendance/attendance.html", "Attendance", "attendance")
+memberships_page = app_page("memberships/plans.html", "Memberships", "memberships")
+reports_page = app_page("reports/reports.html", "Reports", "reports")
+notifications_page = app_page("notifications/notifications.html", "Notifications", "notifications")

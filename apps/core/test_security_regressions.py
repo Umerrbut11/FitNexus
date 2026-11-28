@@ -148,3 +148,103 @@ class MemberAccountTakeoverTests(APITestCase):
         own.refresh_from_db()
         self.assertEqual(resp.status_code, 200, resp.data)
         self.assertTrue(own.check_password("Own-New-Pass-1"))
+
+
+class ForeignUserIdTests(APITestCase):
+    """
+    Before: classes.instructor, check-in user / checked_in_by and membership
+    user accepted ANY user id in the system. A gym could attach a user from
+    another gym and, with the new display names, read that person's name and
+    email. Each of these is now limited to this gym's own people.
+    """
+
+    def setUp(self):
+        from apps.classes.models import ClassType
+
+        self.client = APIClient()
+        self.gym = Gym.objects.create(name="Ironclad", slug="ironclad", email="a@ironclad.example")
+        self.rival = Gym.objects.create(name="Rival", slug="rival", email="b@rival.example")
+        self.owner = User.objects.create_user(username="owner", email="owner@ironclad.example", password="x")
+        GymMembership.objects.create(gym=self.gym, user=self.owner, role="owner")
+        self.member = User.objects.create_user(username="m", email="m@ironclad.example", password="x")
+        GymMembership.objects.create(gym=self.gym, user=self.member, role="member")
+        self.foreigner = User.objects.create_user(username="f", email="secret@rival.example", password="x")
+        GymMembership.objects.create(gym=self.rival, user=self.foreigner, role="trainer")
+        self.plan = MembershipPlan.objects.create(
+            gym=self.gym, name="Monthly", price="100.00", billing_interval="monthly", duration_days=30
+        )
+        self.class_type = ClassType.objects.create(
+            gym=self.gym, name="Yoga", default_duration_minutes=60, default_capacity=10
+        )
+        self.client.force_authenticate(user=self.owner)
+        self.client.credentials(HTTP_HOST="ironclad.fitnexus.com")
+
+    def _session(self, instructor):
+        return self.client.post("/api/v1/classes/sessions/", {
+            "class_type": str(self.class_type.id), "instructor": instructor.id, "date": "2030-01-07",
+            "start_time": "07:00", "end_time": "08:00", "capacity": 10,
+        }, format="json")
+
+    def test_instructor_from_another_gym_is_refused(self):
+        response = self._session(self.foreigner)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("instructor", response.data)
+        self.assertNotIn("secret@rival.example", str(response.content))
+
+    def test_plain_member_cannot_be_instructor(self):
+        self.assertEqual(self._session(self.member).status_code, 400)
+
+    def test_own_staff_can_be_instructor_and_name_is_shown(self):
+        response = self._session(self.owner)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["instructor_name"], "owner@ironclad.example")
+        self.assertEqual(response.data["class_type_name"], "Yoga")
+
+    def test_check_in_for_user_of_another_gym_is_refused(self):
+        response = self.client.post("/api/v1/attendance/", {
+            "user": self.foreigner.id, "method": "manual", "checked_in_by": self.owner.id,
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("user", response.data)
+
+    def test_check_in_cannot_name_outside_staff_as_processor(self):
+        for processor in (self.foreigner, self.member):
+            response = self.client.post("/api/v1/attendance/", {
+                "user": self.member.id, "method": "manual", "checked_in_by": processor.id,
+            }, format="json")
+            self.assertEqual(response.status_code, 400, processor.email)
+            self.assertIn("checked_in_by", response.data)
+
+    def test_valid_check_in_shows_names(self):
+        response = self.client.post("/api/v1/attendance/", {
+            "user": self.member.id, "method": "manual", "checked_in_by": self.owner.id,
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["member_email"], "m@ironclad.example")
+
+    def test_membership_for_user_of_another_gym_is_refused(self):
+        response = self.client.post("/api/v1/memberships/members/", {
+            "user": self.foreigner.id, "plan": str(self.plan.id), "start_date": "2030-01-01",
+            "end_date": "2030-01-31",
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("user", response.data)
+
+
+class DisplayNameFieldsTests(APITestCase):
+    """The new read-only name fields appear in list responses and cannot be written."""
+
+    def setUp(self):
+        self.gym = Gym.objects.create(name="Ironclad", slug="ironclad", email="a@ironclad.example")
+        self.owner = User.objects.create_user(
+            username="owner", email="owner@ironclad.example", password="x", first_name="Olive", last_name="Owner"
+        )
+        GymMembership.objects.create(gym=self.gym, user=self.owner, role="owner")
+        self.client.force_authenticate(user=self.owner)
+        self.client.credentials(HTTP_HOST="ironclad.fitnexus.com")
+
+    def test_trainer_shows_user_name_and_name_is_not_writable(self):
+        response = self.client.post("/api/v1/trainers/", {"user": self.owner.id, "user_name": "Hacker"}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["user_name"], "Olive Owner")
+        self.assertEqual(response.data["user_email"], "owner@ironclad.example")

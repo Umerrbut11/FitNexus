@@ -93,4 +93,6 @@ class WebSessionView(APIView):
 
     def get(self, request):
         user = request.user
-        return Response({"email": user.email, "first_name": user.first_name, "last_name": user.last_name})
+        return Response(
+            {"id": user.pk, "email": user.email, "first_name": user.first_name, "last_name": user.last_name}
+        )

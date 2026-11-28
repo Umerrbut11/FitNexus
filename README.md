@@ -23,16 +23,38 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (404 tests)
+- Tests: `python manage.py test` (440 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
+
+**Demo data (local only):** `python manage.py seed_demo --password "<a strong password you choose>"` creates
+"Demo Gym" with an owner, manager, front desk, trainer, five members, plans, classes, bookings, check-ins and
+notifications, and prints the Gym ID to type on the login page. Users: `owner@demo-gym.pk`, `manager@…`,
+`frontdesk@…`, `trainer@…`, `member1@…` … `member5@demo-gym.pk`. It refuses to run unless `DEBUG` is on.
+
+## Web app pages
+| Page | URL | Who can use it |
+|---|---|---|
+| Dashboard | `/app/` | everyone (content depends on role) |
+| Members | `/app/members/` | owner, manager, front desk |
+| Trainers | `/app/trainers/` | owner, manager (edit); trainers see profiles |
+| Classes | `/app/classes/` | staff and trainers; owner/manager can cancel sessions |
+| Bookings | `/app/bookings/` | staff book / mark attended / no-show; members see and cancel their own |
+| Attendance | `/app/attendance/` | staff check members in; members see their own visits |
+| Memberships | `/app/memberships/` | everyone sees plans; owner/manager add and stop selling plans |
+| Payments | `/app/payments/` | staff record payments; members pay by JazzCash / Easypaisa |
+| Reports | `/app/reports/` | staff and trainers (each card only if the role may see it) |
+| Notifications | `/app/notifications/` | everyone (own inbox and delivery preferences) |
+
+Login keeps its tokens in HttpOnly cookies (scripts cannot read them). Each page loads its data from the API
+through `FitNexus.api.fetch` in `static/js/base.js`.
 
 ## Project layout
 - `apps/` — one Django app per area (accounts, tenants, memberships, classes, bookings, attendance, trainers,
   workouts, analytics, reports, notifications, payments, dashboard, core)
 - `config/settings/` — `base.py`, `dev.py`, `staging.py`, `production.py`
-- `templates/`, `static/` — the server-rendered web app (`/login/`, `/app/`, `/app/members/`)
+- `templates/`, `static/` — the server-rendered web app (`/login/` and the `/app/...` pages above)
 - `docs/` — [payments](docs/PAYMENTS.md), [security review](docs/SECURITY_REVIEW_2026-11-28.md),
   older step notes in `docs/dev-notes/`
 

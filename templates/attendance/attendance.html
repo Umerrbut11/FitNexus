@@ -1,0 +1,40 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block description %}Check members in at the front desk and see who has visited.{% endblock %}
+{% block page_body %}
+<div class="kpi-grid mb-3">
+    <div class="kpi"><div class="kpi-label">Check-ins today</div><div class="kpi-value" id="kpiToday">—</div></div>
+    <div class="kpi"><div class="kpi-label">Last 7 days</div><div class="kpi-value" id="kpiWeek">—</div></div>
+    <div class="kpi"><div class="kpi-label">Different members (7 days)</div><div class="kpi-value" id="kpiPeople">—</div></div>
+</div>
+
+<form class="module-card page-form mb-3" id="checkInForm" hidden novalidate>
+    <h2>Check a member in</h2>
+    <div class="row g-3">
+        <div class="col-md-5"><label class="form-label" for="checkInMember">Member</label>
+            <select class="form-select" id="checkInMember" name="user" required></select></div>
+        <div class="col-md-4"><label class="form-label" for="checkInBooking">For a booked class (optional)</label>
+            <select class="form-select" id="checkInBooking" name="booking"><option value="">Walk-in (no booking)</option></select></div>
+        <div class="col-md-3"><label class="form-label" for="checkInNotes">Notes</label>
+            <input class="form-control" id="checkInNotes" name="notes" maxlength="255"></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-dark" type="submit"><i class="bi bi-check2-circle me-1"></i>Check in</button></div>
+</form>
+
+<div class="module-card mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-6"><label class="visually-hidden" for="checkInSearch">Search</label>
+            <input class="form-control" id="checkInSearch" placeholder="Search member"></div>
+        <div class="col-md-6 text-md-end small text-muted" id="checkInCount">—</div>
+    </div>
+</div>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Member</th><th>Checked in</th><th>Type</th><th>Processed by</th><th>Notes</th></tr></thead>
+            <tbody id="checkInsBody"><tr><td colspan="5" class="text-center text-muted py-5">Loading check-ins…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/attendance.js' %}"></script>{% endblock %}

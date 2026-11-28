@@ -1,0 +1,79 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block description %}Upcoming class sessions and the class types your gym offers.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-outline-dark" id="addTypeButton" hidden><i class="bi bi-tags me-1"></i>New class type</button>
+<button class="btn btn-dark" id="addSessionButton" hidden><i class="bi bi-calendar-plus me-1"></i>Add session</button>
+{% endblock %}
+{% block page_body %}
+<form class="module-card page-form mb-3" id="sessionForm" hidden novalidate>
+    <h2>Add a class session</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label" for="sessionType">Class type</label>
+            <select class="form-select" id="sessionType" name="class_type" required></select></div>
+        <div class="col-md-4"><label class="form-label" for="sessionInstructor">Instructor</label>
+            <select class="form-select" id="sessionInstructor" name="instructor" required></select></div>
+        <div class="col-md-4"><label class="form-label" for="sessionLocation">Location</label>
+            <input class="form-control" id="sessionLocation" name="location" maxlength="100" placeholder="Studio A"></div>
+        <div class="col-md-3"><label class="form-label" for="sessionDate">Date</label>
+            <input class="form-control" id="sessionDate" name="date" type="date" required></div>
+        <div class="col-md-3"><label class="form-label" for="sessionStart">Starts</label>
+            <input class="form-control" id="sessionStart" name="start_time" type="time" required></div>
+        <div class="col-md-3"><label class="form-label" for="sessionEnd">Ends</label>
+            <input class="form-control" id="sessionEnd" name="end_time" type="time" required></div>
+        <div class="col-md-3"><label class="form-label" for="sessionCapacity">Capacity</label>
+            <input class="form-control" id="sessionCapacity" name="capacity" type="number" min="1" required></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save session</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<form class="module-card page-form mb-3" id="typeForm" hidden novalidate>
+    <h2>New class type</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label" for="typeName">Name</label>
+            <input class="form-control" id="typeName" name="name" maxlength="100" required placeholder="Morning Yoga"></div>
+        <div class="col-md-3"><label class="form-label" for="typeDuration">Length (minutes)</label>
+            <input class="form-control" id="typeDuration" name="default_duration_minutes" type="number" min="1" value="60" required></div>
+        <div class="col-md-3"><label class="form-label" for="typeCapacity">Default capacity</label>
+            <input class="form-control" id="typeCapacity" name="default_capacity" type="number" min="1" value="12" required></div>
+        <div class="col-12"><label class="form-label" for="typeDescription">Description</label>
+            <input class="form-control" id="typeDescription" name="description"></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save class type</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<div class="module-card mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4"><label class="visually-hidden" for="rangeSelect">Date range</label>
+            <select class="form-select" id="rangeSelect">
+                <option value="7">Next 7 days</option><option value="14" selected>Next 14 days</option>
+                <option value="30">Next 30 days</option></select></div>
+        <div class="col-md-4"><label class="visually-hidden" for="statusSelect">Status</label>
+            <select class="form-select" id="statusSelect">
+                <option value="">All statuses</option><option value="scheduled" selected>Scheduled</option>
+                <option value="cancelled">Cancelled</option><option value="completed">Completed</option></select></div>
+        <div class="col-md-4 text-md-end small text-muted" id="sessionCount">—</div>
+    </div>
+</div>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Date</th><th>Time</th><th>Class</th><th>Instructor</th><th>Location</th><th>Capacity</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody id="sessionsBody"><tr><td colspan="8" class="text-center text-muted py-5">Loading sessions…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="section-title">Class types</h2>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Length</th><th>Default capacity</th><th>Status</th></tr></thead>
+            <tbody id="typesBody"><tr><td colspan="4" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/classes.js' %}"></script>{% endblock %}

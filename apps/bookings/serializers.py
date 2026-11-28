@@ -26,16 +26,28 @@ from rest_framework import serializers
 from apps.accounts.models import GymMembership
 from apps.bookings.models import Booking
 from apps.classes.models import ClassSession
+from apps.core.display import UserEmailField, UserNameField
 from apps.memberships.models import Membership
 
 
 class BookingSerializer(serializers.ModelSerializer):
+    member_name = UserNameField("user")
+    member_email = UserEmailField("user")
+    class_name = serializers.CharField(source="session.class_type.name", read_only=True)
+    session_date = serializers.DateField(source="session.date", read_only=True)
+    session_start_time = serializers.TimeField(source="session.start_time", read_only=True)
+
     class Meta:
         model = Booking
         fields = [
             "id",
             "user",
+            "member_name",
+            "member_email",
             "session",
+            "class_name",
+            "session_date",
+            "session_start_time",
             "membership",
             "status",
             "booked_at",

@@ -11,36 +11,36 @@
 
     <nav class="sidebar-nav">
         <div class="sidebar-section-title">Workspace</div>
-        <a class="sidebar-link" href="{% url 'app-shell' %}">
+        <a class="sidebar-link" data-nav-page="dashboard" href="{% url 'app-shell' %}">
             <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
         </a>
         <a class="sidebar-link" data-nav-page="members" href="{% url 'members-page' %}">
             <i class="bi bi-people-fill"></i><span>Members</span>
         </a>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#trainers">
+        <a class="sidebar-link" data-nav-page="trainers" href="{% url 'trainers-page' %}">
             <i class="bi bi-person-badge-fill"></i><span>Trainers</span>
         </a>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#classes">
+        <a class="sidebar-link" data-nav-page="classes" href="{% url 'classes-page' %}">
             <i class="bi bi-calendar3"></i><span>Classes</span>
         </a>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#bookings">
+        <a class="sidebar-link" data-nav-page="bookings" href="{% url 'bookings-page' %}">
             <i class="bi bi-journal-check"></i><span>Bookings</span>
         </a>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#attendance">
+        <a class="sidebar-link" data-nav-page="attendance" href="{% url 'attendance-page' %}">
             <i class="bi bi-check2-circle"></i><span>Attendance</span>
         </a>
 
         <div class="sidebar-section-title mt-4">Business</div>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#memberships">
+        <a class="sidebar-link" data-nav-page="memberships" href="{% url 'memberships-page' %}">
             <i class="bi bi-gem"></i><span>Memberships</span>
         </a>
         <a class="sidebar-link" data-nav-page="payments" href="{% url 'payments-page' %}">
             <i class="bi bi-cash-stack"></i><span>Payments</span>
         </a>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#reports">
+        <a class="sidebar-link" data-nav-page="reports" href="{% url 'reports-page' %}">
             <i class="bi bi-bar-chart-fill"></i><span>Reports</span>
         </a>
-        <a class="sidebar-link" href="{% url 'app-shell' %}#notifications">
+        <a class="sidebar-link" data-nav-page="notifications" href="{% url 'notifications-page' %}">
             <i class="bi bi-bell-fill"></i><span>Notifications</span>
         </a>
     </nav>

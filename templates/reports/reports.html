@@ -1,0 +1,53 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block eyebrow %}Business{% endblock %}
+{% block description %}How the gym is doing: members, revenue, attendance and classes.{% endblock %}
+{% block header_actions %}
+<label class="visually-hidden" for="periodSelect">Period</label>
+<select class="form-select" id="periodSelect" style="min-width: 12rem">
+    <option value="today">Today</option><option value="last_7_days">Last 7 days</option>
+    <option value="last_30_days" selected>Last 30 days</option><option value="this_month">This month</option>
+    <option value="last_month">Last month</option><option value="this_year">This year</option>
+</select>
+{% endblock %}
+{% block page_body %}
+<div class="small text-muted mb-2" id="periodLabel"></div>
+<div class="kpi-grid mb-3" id="kpis"></div>
+<div class="row g-3">
+    <div class="col-lg-6" id="popularClassesCard" hidden>
+        <div class="module-card h-100"><h2 class="section-title mt-0">Class utilisation</h2><div id="popularClasses"></div></div></div>
+    <div class="col-lg-6" id="planMixCard" hidden>
+        <div class="module-card h-100"><h2 class="section-title mt-0">Active members by plan</h2><div id="planMix"></div></div></div>
+    <div class="col-lg-6" id="activeMembersCard" hidden>
+        <div class="module-card h-100"><h2 class="section-title mt-0">Most active members</h2><div id="activeMembers"></div></div></div>
+    <div class="col-lg-6" id="trainersCard" hidden>
+        <div class="module-card h-100"><h2 class="section-title mt-0">Trainers</h2><div id="trainerStats"></div></div></div>
+</div>
+
+<h2 class="section-title">Saved reports</h2>
+<form class="module-card page-form mb-3" id="reportForm" novalidate>
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4"><label class="form-label" for="reportType">Report</label>
+            <select class="form-select" id="reportType" name="report_type" required></select></div>
+        <div class="col-md-3"><label class="form-label" for="reportStart">From (optional)</label>
+            <input class="form-control" id="reportStart" name="period_start" type="date"></div>
+        <div class="col-md-3"><label class="form-label" for="reportEnd">To (optional)</label>
+            <input class="form-control" id="reportEnd" name="period_end" type="date"></div>
+        <div class="col-md-2"><button class="btn btn-dark w-100" type="submit">Generate</button></div>
+    </div>
+</form>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Report</th><th>Period</th><th>Status</th><th>Requested</th><th class="text-end">Action</th></tr></thead>
+            <tbody id="reportsBody"><tr><td colspan="5" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+<div class="module-card mt-3" id="reportView" hidden>
+    <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="section-title m-0" id="reportViewTitle">Report</h2>
+        <button class="btn btn-sm btn-light" type="button" id="closeReportView">Close</button></div>
+    <pre class="report-data mb-0" id="reportViewData"></pre>
+</div>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/reports.js' %}"></script>{% endblock %}

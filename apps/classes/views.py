@@ -64,7 +64,7 @@ class ClassTypeViewSet(TenantScopedModelViewSet):
 
 
 class ClassScheduleViewSet(AvailabilityLookupContextMixin, TenantScopedModelViewSet):
-    queryset = ClassSchedule.objects
+    queryset = ClassSchedule.objects.select_related("class_type", "instructor")
     serializer_class = ClassScheduleSerializer
 
     @action(detail=True, methods=["post"], url_path="generate-sessions")
@@ -102,7 +102,7 @@ class ClassScheduleViewSet(AvailabilityLookupContextMixin, TenantScopedModelView
 
 
 class ClassSessionViewSet(AvailabilityLookupContextMixin, TenantScopedModelViewSet):
-    queryset = ClassSession.objects
+    queryset = ClassSession.objects.select_related("class_type", "instructor")
     serializer_class = ClassSessionSerializer
 
 
@@ -159,7 +159,7 @@ class CalendarView(APIView):
         if status_param:
             sessions = sessions.filter(status=status_param)
 
-        sessions = sessions.select_related("class_type").order_by("date", "start_time")
+        sessions = sessions.select_related("class_type", "instructor").order_by("date", "start_time")
 
         instructor_ids = list(sessions.values_list("instructor_id", flat=True).distinct())
         lookup = build_availability_lookup(gym, instructor_ids)

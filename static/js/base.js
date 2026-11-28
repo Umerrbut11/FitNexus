@@ -54,7 +54,7 @@
 
     const navPage = document.body.dataset.navPage;
     if (navPage) {
-        const active = document.querySelector('[data-nav-page="' + navPage + '"]');
+        const active = document.querySelector('.sidebar-link[data-nav-page="' + navPage + '"]');
         if (active) active.classList.add("active");
     }
 
@@ -155,6 +155,7 @@
             if (!response.ok) { goToLogin(); return false; }
             const data = await response.json();
             store(KEYS.email, data.email);
+            window.FitNexus.me = data;
             return true;
         } catch (_) {
             goToLogin();
@@ -215,6 +216,63 @@
         element.classList.toggle("alert-success", !isError);
     }
 
+    // Fill a <tbody>: rows(tbody, items, item => "<tr>…</tr>", colspan, "Nothing yet.")
+    function rows(tbody, items, render, colspan, emptyText) {
+        if (!tbody) return;
+        tbody.innerHTML = items.length
+            ? items.map(render).join("")
+            : '<tr><td colspan="' + colspan + '" class="text-center text-muted py-4">' + escapeHtml(emptyText || "Nothing to show yet.") + "</td></tr>";
+    }
+
+    // Fill a <select> with options; keeps a first placeholder option if given.
+    function fillSelect(select, items, value, label, placeholder) {
+        if (!select) return;
+        const head = placeholder ? '<option value="">' + escapeHtml(placeholder) + "</option>" : "";
+        select.innerHTML = head + items.map(function (item) {
+            return '<option value="' + escapeHtml(value(item)) + '">' + escapeHtml(label(item)) + "</option>";
+        }).join("");
+    }
+
+    // Read a form's named fields into an object. Checkboxes -> true/false;
+    // empty optional fields are left out (so the server uses its default).
+    function formValues(form) {
+        const out = {};
+        Array.from(form.elements).forEach(function (el) {
+            if (!el.name || el.disabled) return;
+            if (el.type === "checkbox") { out[el.name] = el.checked; return; }
+            const v = el.value.trim();
+            if (v !== "") out[el.name] = v;
+        });
+        return out;
+    }
+
+    function showIf(element, show) {
+        if (element) element.hidden = !show;
+    }
+
+    function time(value) {
+        return value ? String(value).slice(0, 5) : "—";
+    }
+
+    function roleIn(role, roles) {
+        return roles.indexOf(role) !== -1;
+    }
+
+    // Two-step button for actions that are hard to undo (no browser dialogs).
+    function confirmClick(button, action) {
+        if (button.dataset.confirming === "1") {
+            button.dataset.confirming = "";
+            return action();
+        }
+        const original = button.textContent;
+        button.dataset.confirming = "1";
+        button.textContent = "Click again to confirm";
+        setTimeout(function () {
+            if (button.dataset.confirming === "1") { button.dataset.confirming = ""; button.textContent = original; }
+        }, 4000);
+        return Promise.resolve();
+    }
+
     window.FitNexus = window.FitNexus || {};
     window.FitNexus.api = { fetch: apiFetch, loadAll: loadAll, errorText: errorText, csrfToken: csrfToken };
     window.FitNexus.auth = {
@@ -229,7 +287,9 @@
         setEmail: function (value) { store(KEYS.email, value); }
     };
     window.FitNexus.util = {
-        escapeHtml: escapeHtml, money: money, dateTime: dateTime, date: date, badge: badge, showMessage: showMessage
+        escapeHtml: escapeHtml, money: money, dateTime: dateTime, date: date, badge: badge, showMessage: showMessage,
+        rows: rows, fillSelect: fillSelect, formValues: formValues, toggle: showIf, time: time, roleIn: roleIn,
+        confirmClick: confirmClick
     };
 
     window.FitNexus.ready = ensureAuthenticated().then(function (authenticated) {

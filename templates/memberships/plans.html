@@ -1,0 +1,62 @@
+{% extends "core/app_page.html" %}
+{% load static %}
+{% block eyebrow %}Business{% endblock %}
+{% block description %}Membership plans you sell, and every member's current membership.{% endblock %}
+{% block header_actions %}
+<button class="btn btn-dark" id="addPlanButton" hidden><i class="bi bi-plus-lg me-1"></i>New plan</button>
+{% endblock %}
+{% block page_body %}
+<form class="module-card page-form mb-3" id="planForm" hidden novalidate>
+    <h2>New membership plan</h2>
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label" for="planName">Name</label>
+            <input class="form-control" id="planName" name="name" maxlength="100" required placeholder="Monthly"></div>
+        <div class="col-md-2"><label class="form-label" for="planPrice">Price (PKR)</label>
+            <input class="form-control" id="planPrice" name="price" type="number" min="0" step="0.01" required></div>
+        <div class="col-md-3"><label class="form-label" for="planInterval">Billing</label>
+            <select class="form-select" id="planInterval" name="billing_interval" required>
+                <option value="monthly" data-days="30">Monthly</option><option value="quarterly" data-days="90">Quarterly</option>
+                <option value="semi_annual" data-days="180">Every 6 months</option><option value="annual" data-days="365">Yearly</option>
+                <option value="one_time" data-days="30">One-time</option></select></div>
+        <div class="col-md-3"><label class="form-label" for="planDays">Length (days)</label>
+            <input class="form-control" id="planDays" name="duration_days" type="number" min="1" value="30" required></div>
+        <div class="col-12"><label class="form-label" for="planDescription">Description</label>
+            <input class="form-control" id="planDescription" name="description"></div>
+        <input type="hidden" name="currency" value="PKR">
+    </div>
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-dark" type="submit">Save plan</button>
+        <button class="btn btn-light" type="button" data-close-form>Cancel</button></div>
+</form>
+
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Plan</th><th>Price</th><th>Billing</th><th>Length</th><th>Members on plan</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody id="plansBody"><tr><td colspan="7" class="text-center text-muted py-4">Loading plans…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="section-title" id="membershipsTitle">Memberships</h2>
+<div class="module-card mb-3">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4"><label class="visually-hidden" for="membershipStatusFilter">Status</label>
+            <select class="form-select" id="membershipStatusFilter">
+                <option value="">All statuses</option><option value="active">Active</option><option value="pending">Pending</option>
+                <option value="frozen">Frozen</option><option value="expired">Expired</option><option value="cancelled">Cancelled</option></select></div>
+        <div class="col-md-4"><label class="visually-hidden" for="membershipSearch">Search</label>
+            <input class="form-control" id="membershipSearch" placeholder="Search member or plan"></div>
+        <div class="col-md-4 text-md-end small text-muted" id="membershipCount">—</div>
+    </div>
+</div>
+<div class="module-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Started</th><th>Ends</th><th>Auto-renew</th></tr></thead>
+            <tbody id="membershipsBody"><tr><td colspan="6" class="text-center text-muted py-4">Loading memberships…</td></tr></tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-3">To add a member or change someone's plan, use the <a href="{% url 'members-page' %}">Members</a> page. To take a payment, use <a href="{% url 'payments-page' %}">Payments</a>.</p>
+{% endblock %}
+{% block page_scripts %}<script src="{% static 'js/plans.js' %}"></script>{% endblock %}
