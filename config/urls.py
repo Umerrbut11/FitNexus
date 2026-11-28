@@ -7,6 +7,7 @@ The server-rendered web application is kept separate from the API:
   /app/   -> authenticated application shell
 """
 
+from django.conf import settings
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
@@ -23,6 +24,7 @@ from apps.accounts.password_reset import (
     ResetSentView,
 )
 from apps.accounts.web_views import LoginPageView, SignupPageView
+from apps.core.admin_guard import install as install_admin_guard
 from apps.core.views import (
     app_shell,
     attendance_page,
@@ -39,6 +41,10 @@ from apps.core.views import (
 from apps.memberships.web_views import members_page
 from apps.payments.gateway_views import payment_result_page
 from apps.payments.web_views import payments_page
+
+
+# Must run before admin.site.urls is built below (it captures the login view).
+install_admin_guard()
 
 
 def health_check(request):
@@ -196,7 +202,7 @@ urlpatterns = [
 
     # Django admin.
     path(
-        "admin/",
+        settings.ADMIN_URL,  # set ADMIN_URL in .env to move the admin to a secret path
         admin.site.urls,
     ),
 

@@ -140,7 +140,7 @@
         resetForm();
         $("memberModalTitle").textContent = "Add member";
         $("memberPassword").required = true;
-        bootstrap.Modal.getOrCreateInstance($("memberModal")).show();
+        window.FitNexus.util.showModal($("memberModal"));
     }
 
     function openEdit(id) {
@@ -161,7 +161,7 @@
         $("memberAutoRenew").checked = !!member.auto_renew;
         $("memberIsActive").checked = !!member.is_active;
         $("memberFormError").classList.add("d-none");
-        bootstrap.Modal.getOrCreateInstance($("memberModal")).show();
+        window.FitNexus.util.showModal($("memberModal"));
     }
 
     async function saveMember(event) {
@@ -192,7 +192,7 @@
             $("memberFormError").classList.remove("d-none");
             return;
         }
-        bootstrap.Modal.getOrCreateInstance($("memberModal")).hide();
+        window.FitNexus.util.hideModal($("memberModal"));
         await loadMembers();
     }
 

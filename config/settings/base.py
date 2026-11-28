@@ -256,6 +256,11 @@ CELERY_BEAT_SCHEDULE = {
     "send-emails": {"task": "notifications.send_pending_emails", "schedule": crontab(minute="*/5")},
 }
 
+# Django admin: path (move it in production, e.g. ADMIN_URL=staff-7f3k/) and login limits.
+ADMIN_URL = env("ADMIN_URL", default="admin/")
+ADMIN_LOGIN_MAX_FAILURES = 5
+ADMIN_LOGIN_WINDOW = 15 * 60
+
 # Public address of the site, used in links inside e-mails.
 SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000")
 

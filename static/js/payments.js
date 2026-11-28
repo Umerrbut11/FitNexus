@@ -169,7 +169,7 @@
     function openConfirm(checkoutId) {
         $("confirmCheckoutId").value = checkoutId;
         $("confirmNote").value = "";
-        window.bootstrap?.Modal.getOrCreateInstance($("confirmModal")).show();
+        window.FitNexus.util.showModal($("confirmModal"));
     }
 
     async function refresh() {
@@ -270,7 +270,7 @@
             const note = $("confirmNote").value.trim();
             if (!note) return;
             if (await verify($("confirmCheckoutId").value, { confirm: true, note })) {
-                window.bootstrap?.Modal.getOrCreateInstance($("confirmModal")).hide();
+                window.FitNexus.util.hideModal($("confirmModal"));
             }
         });
         try {

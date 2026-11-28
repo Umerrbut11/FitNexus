@@ -1,0 +1,162 @@
+[
+ {
+  "id": "UAT-01",
+  "role": "New owner",
+  "title": "Sign up a new gym from the login page",
+  "criteria": "Account + gym created, owner lands on the dashboard and sees the Gym ID and next steps",
+  "result": "PASS",
+  "detail": "Gym ID 46e85cc0-3e76-4e4b-911f-c921dbc8b876"
+ },
+ {
+  "id": "UAT-02",
+  "role": "Owner",
+  "title": "Add membership plans",
+  "criteria": "Plans appear as 'On sale' with the right price",
+  "result": "PASS",
+  "detail": "Monthly PKR 5,000 Monthly 30 days 0 On sale Stop selling | Quarterly PKR 13,500 Quarterly 90 days 0 On sale Stop selling"
+ },
+ {
+  "id": "UAT-03",
+  "role": "Owner",
+  "title": "Set gym details and a JazzCash account",
+  "criteria": "Top bar shows the new name; the account is listed",
+  "result": "PASS",
+  "detail": "top bar: UAT Fitness, 2 ways to pay"
+ },
+ {
+  "id": "UAT-04",
+  "role": "Owner",
+  "title": "Add a front-desk staff member and a trainer",
+  "criteria": "Both listed on Team; both can log in with the right menu",
+  "result": "PASS",
+  "detail": "front desk menu: 11 links, trainer menu: 7 links"
+ },
+ {
+  "id": "UAT-05",
+  "role": "Front desk",
+  "title": "Register two members (one whose membership has lapsed)",
+  "criteria": "Both appear in the member list",
+  "result": "PASS",
+  "detail": "Ayesha Test ayesha@uat-gym.pk Monthly Active 2026-12-28 No Edit | Zara Test zara@uat-gym.pk Monthly Expired 2026-11-18 No Edit"
+ },
+ {
+  "id": "UAT-06",
+  "role": "Trainer",
+  "title": "Schedule a weekly HIIT class (new class type)",
+  "criteria": "Weekly class listed as Running and its sessions in the timetable",
+  "result": "PASS",
+  "detail": "Weekly class added: 9 session(s) created up to Jan 24, 2027."
+ },
+ {
+  "id": "UAT-07",
+  "role": "Trainer",
+  "title": "Write a workout plan with exercises",
+  "criteria": "Plan shows its exercises",
+  "result": "PASS",
+  "detail": "1 Burpee Full body 3 15 60 s Remove"
+ },
+ {
+  "id": "UAT-08",
+  "role": "Member",
+  "title": "Log in and book tomorrow's class",
+  "criteria": "Shows 'Booked', appears in My bookings and on the dashboard",
+  "result": "PASS",
+  "detail": "You're booked in. See you there! Dashboard upcoming bookings: 1"
+ },
+ {
+  "id": "UAT-09",
+  "role": "Trainer",
+  "title": "See who is coming to my class",
+  "criteria": "Member's name listed under 'Bookings for my classes'",
+  "result": "PASS",
+  "detail": "Ayesha Test ayesha@uat-gym.pk HIIT Blast Nov 29, 2026 · 18:00 Confirmed Nov 28, 2026, 10:12 PM "
+ },
+ {
+  "id": "UAT-10",
+  "role": "Front desk",
+  "title": "Check the member in and take her fee in cash",
+  "criteria": "Check-in counted; bill paid",
+  "result": "PASS",
+  "detail": "Ayesha Test checked in. Payment of PKR 5000.00 saved for Ayesha Test. The bill is now paid."
+ },
+ {
+  "id": "UAT-11",
+  "role": "Owner",
+  "title": "Check today's numbers",
+  "criteria": "Dashboard shows 1 active member, PKR 5,000 revenue, 100% attendance",
+  "result": "PASS",
+  "detail": "Active members 1 1 new · 1 expired in the last 30 days | Revenue (30 days) PKR 5,000.00 Expected monthly income from active memberships: PKR 5,000.00 | Bookings (30 days) 1 0% cancelled · 0% no-show | Attendance 100% of active members visited in the last 30 days · 1 check-ins in total"
+ },
+ {
+  "id": "UAT-12",
+  "role": "Owner",
+  "title": "Move tomorrow's class to another room and time",
+  "criteria": "Member sees the new time when booking",
+  "result": "PASS",
+  "detail": "Nov 29, 2026 · 19:00–19:45 HIIT Blast Hamza Khan Studio B 9 of 10 Booked"
+ },
+ {
+  "id": "UAT-13",
+  "role": "Owner",
+  "title": "Cancel the class",
+  "criteria": "Member's booking becomes cancelled and she gets a notification",
+  "result": "PASS",
+  "detail": "Cancelled: HIIT Blast on 29 Nov at 19:00 high"
+ },
+ {
+  "id": "UAT-14",
+  "role": "Member (lapsed)",
+  "title": "Try to book with an expired membership",
+  "criteria": "Warning shown and no Book buttons",
+  "result": "PASS",
+  "detail": "warning shown, booking blocked"
+ },
+ {
+  "id": "UAT-15",
+  "role": "Member",
+  "title": "Forgot password",
+  "criteria": "Reset link by e-mail works once; new password logs in",
+  "result": "PASS",
+  "detail": "reset and logged in with the new password"
+ },
+ {
+  "id": "UAT-16",
+  "role": "Member",
+  "title": "Read and clear notifications",
+  "criteria": "Unread count goes to 0",
+  "result": "PASS",
+  "detail": "2 unread -> 0 unread"
+ },
+ {
+  "id": "UAT-17",
+  "role": "Member",
+  "title": "See how to pay the gym",
+  "criteria": "Payments page lists the gym's ways to pay with the JazzCash account",
+  "result": "PASS",
+  "detail": "Cash at desk | JazzCash: 0300-0000000 (UAT Fitness)"
+ },
+ {
+  "id": "UAT-18",
+  "role": "Owner",
+  "title": "Generate and read a revenue report",
+  "criteria": "Report completes and its data can be opened",
+  "result": "PASS",
+  "detail": "revenue report opened"
+ },
+ {
+  "id": "UAT-19",
+  "role": "Owner",
+  "title": "Remove a member who left",
+  "criteria": "Member moves to Inactive; she can no longer see gym data",
+  "result": "PASS",
+  "detail": "removed; her data requests now get 403"
+ },
+ {
+  "id": "UAT-20",
+  "role": "Member",
+  "title": "Use the app on a phone",
+  "criteria": "Pages fit a phone screen (no sideways scrolling)",
+  "result": "PASS",
+  "detail": "all member pages fit 390px"
+ }
+]

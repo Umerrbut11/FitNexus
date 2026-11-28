@@ -39,3 +39,11 @@ Thumbs.db
 
 # --- Docker -------------------------------------------------------------
 docker-compose.override.yml
+
+# security test tokens (local only)
+pen_env.json
+
+# coverage data
+.coverage
+.coverage.*
+htmlcov/

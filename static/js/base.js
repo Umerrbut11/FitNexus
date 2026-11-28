@@ -271,6 +271,32 @@
         return roles.indexOf(role) !== -1;
     }
 
+    // Open / close a Bootstrap modal. If Bootstrap's script failed to load
+    // (CDN blocked or offline) the modal still works with this simple fallback
+    // (found in user acceptance testing 2026-11-28: "Add member" did nothing).
+    function showModal(el) {
+        if (!el) return;
+        if (window.bootstrap && window.bootstrap.Modal) { window.bootstrap.Modal.getOrCreateInstance(el).show(); return; }
+        el.style.display = "block";
+        el.classList.add("show");
+        el.removeAttribute("aria-hidden");
+        el.setAttribute("aria-modal", "true");
+        document.body.classList.add("modal-open");
+        el.querySelectorAll("[data-bs-dismiss='modal']").forEach(function (b) {
+            if (!b.dataset.fallbackBound) { b.dataset.fallbackBound = "1"; b.addEventListener("click", function () { hideModal(el); }); }
+        });
+    }
+
+    function hideModal(el) {
+        if (!el) return;
+        if (window.bootstrap && window.bootstrap.Modal) { window.bootstrap.Modal.getOrCreateInstance(el).hide(); return; }
+        el.style.display = "none";
+        el.classList.remove("show");
+        el.setAttribute("aria-hidden", "true");
+        el.removeAttribute("aria-modal");
+        document.body.classList.remove("modal-open");
+    }
+
     // Two-step button for actions that are hard to undo (no browser dialogs).
     function confirmClick(button, action) {
         if (button.dataset.confirming === "1") {
@@ -302,7 +328,7 @@
     window.FitNexus.util = {
         escapeHtml: escapeHtml, money: money, dateTime: dateTime, date: date, badge: badge, showMessage: showMessage,
         rows: rows, fillSelect: fillSelect, formValues: formValues, toggle: showIf, localDate: localDate, time: time, roleIn: roleIn,
-        confirmClick: confirmClick
+        confirmClick: confirmClick, showModal: showModal, hideModal: hideModal
     };
 
     // Sidebar shows only the pages a role can use (the server still checks
