@@ -8,7 +8,7 @@
     const STAFF = ["owner", "manager", "front_desk"];
     const TONE = { confirmed: "primary", attended: "success", no_show: "warning", cancelled: "secondary" };
     const LABEL = { confirmed: "Confirmed", attended: "Attended", no_show: "No-show", cancelled: "Cancelled" };
-    const state = { role: "", bookings: [] };
+    const state = { role: "", bookings: [], hasActiveMembership: true };
     const isStaff = () => util.roleIn(state.role, STAFF);
 
     function error(message) { util.showMessage($("pageError"), message, true); }
@@ -56,7 +56,18 @@
         if (c.my_booking_status === "confirmed") return util.badge("Booked", "success");
         if (c.my_booking_status) return `<span class="small text-muted">${util.escapeHtml(LABEL[c.my_booking_status] || c.my_booking_status)} earlier</span>`;
         if (c.spots_left <= 0) return util.badge("Full", "secondary");
+        if (!state.hasActiveMembership) return '<span class="small text-muted">Membership needed</span>';
         return `<button class="btn btn-sm btn-dark" data-book="${util.escapeHtml(c.id)}">Book</button>`;
+    }
+
+    // The server makes the real decision (membership must cover the class date);
+    // this only warns early and hides the Book buttons.
+    async function checkMembership() {
+        if (state.role !== "member") return;
+        const today = new Date().toISOString().slice(0, 10);
+        const mine = await api.loadAll("/api/v1/memberships/members/").catch(() => []);
+        state.hasActiveMembership = mine.some((m) => m.status === "active" && m.end_date >= today);
+        $("membershipWarning").classList.toggle("d-none", state.hasActiveMembership);
     }
 
     async function loadUpcoming() {
@@ -114,7 +125,12 @@
             const response = await api.fetch("/api/v1/bookings/", {
                 method: "POST", body: JSON.stringify({ user: window.FitNexus.me.id, session: book.dataset.book }),
             });
-            if (!response.ok) { error(await api.errorText(response, "Could not book this class.")); book.disabled = false; loadUpcoming(); return; }
+            if (!response.ok) {
+                error((await api.errorText(response, "Could not book this class.")).replace(/^(membership|session): /, ""));
+                book.disabled = false;
+                loadUpcoming();
+                return;
+            }
             util.showMessage($("pageError"), "");
             notice("You're booked in. See you there!");
             loadUpcoming();
@@ -145,6 +161,7 @@
             loadFormChoices();
         } else {
             util.toggle($("bookClassSection"), true);
+            await checkMembership();
             loadUpcoming();
         }
         load();

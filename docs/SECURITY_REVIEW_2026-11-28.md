@@ -57,8 +57,11 @@ payment, fake Easypaisa "status=0000" redirect, cross-gym verify. See `docs/PAYM
 - Analytics charts now label people by full name (or email) instead of login username.
   Tests: `apps/analytics/test_display_names.py`.
 
+- Booking rule: a person whose role is "member" can only be booked (by themselves or by staff) when they hold an
+  ACTIVE membership covering the class date; the booking records that membership. Staff/trainers booking
+  themselves are not affected. Tests: `BookingNeedsActiveMembershipTests` in `apps/bookings/tests.py` (6).
+
 ## Still open (decide / do later)
 - Dev-only tools with advisories: pytest 8.3.4, black 24.10.0 (not deployed; upgrade when convenient).
 - Add a Content-Security-Policy header before going public (Bootstrap is loaded from a CDN, so the policy must allow it).
-- Note: a member does not need an active membership to book a class (existing rule in `apps/bookings`); decide
-  whether booking should require one.
+

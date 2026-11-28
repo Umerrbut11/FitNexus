@@ -102,6 +102,34 @@ class BookingSerializer(serializers.ModelSerializer):
 
         return session
 
+    @staticmethod
+    def _covering_membership(session, user):
+        """
+        Rule added 2026-11-28: people whose role at this gym is "member" may only
+        be booked into a class when they hold an ACTIVE membership whose dates
+        cover the class date (staff and trainers booking themselves are exempt).
+
+        Returns the covering Membership, None when the rule does not apply
+        (not a plain member), or False when it applies and no membership covers it.
+        """
+        is_member = GymMembership.objects.filter(
+            gym=session.gym, user=user, is_active=True, role=GymMembership.Role.MEMBER
+        ).exists()
+        if not is_member:
+            return None
+        covering = (
+            Membership.objects.for_tenant(session.gym)
+            .filter(
+                user=user,
+                status=Membership.Status.ACTIVE,
+                start_date__lte=session.date,
+                end_date__gte=session.date,
+            )
+            .order_by("-end_date")
+            .first()
+        )
+        return covering or False
+
     def validate(self, attrs):
         """
         Mirrors Booking.clean() at the DRF layer (cross-tenant session/
@@ -132,6 +160,15 @@ class BookingSerializer(serializers.ModelSerializer):
         if self.instance is None and session is not None and user is not None:
             if Booking.objects.for_tenant(session.gym).filter(user=user, session=session).exists():
                 errors["session"] = "This user already has a booking for this session."
+            elif "membership" not in errors:
+                covering = self._covering_membership(session, user)
+                if covering is False:
+                    errors["membership"] = (
+                        "An active membership covering the class date is needed to book. "
+                        "Please renew the membership first."
+                    )
+                elif covering is not None and membership is None:
+                    attrs["membership"] = covering  # record which membership the booking uses
 
         if errors:
             raise serializers.ValidationError(errors)

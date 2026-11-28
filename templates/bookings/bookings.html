@@ -20,6 +20,10 @@
 
 <section id="bookClassSection" hidden>
     <h2 class="section-title mt-0">Book a class</h2>
+    <div class="alert alert-warning d-none" id="membershipWarning" role="status">
+        Your membership is not active, so you can't book classes right now.
+        <a href="{% url 'payments-page' %}" class="alert-link">Renew it on the Payments page</a>.
+    </div>
     <div class="module-card p-0 overflow-hidden mb-3">
         <div class="table-responsive">
             <table class="table align-middle mb-0">

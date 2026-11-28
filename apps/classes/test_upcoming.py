@@ -48,6 +48,15 @@ class UpcomingClassesTests(APITestCase):
         rival_type = ClassType.objects.create(gym=self.rival, name="Rival HIIT", default_duration_minutes=60, default_capacity=5)
         session(tomorrow, time(7), gym=self.rival, coach=rival_coach, ctype=rival_type)
 
+        from apps.memberships.models import Membership, MembershipPlan
+
+        plan = MembershipPlan.objects.create(
+            gym=self.gym, name="Monthly", price="50.00", billing_interval="monthly", duration_days=30
+        )
+        for u in (self.member, self.other):
+            Membership.objects.create(
+                gym=self.gym, user=u, plan=plan, status="active", start_date=today, end_date=today + timedelta(days=30)
+            )
         Booking.objects.create(gym=self.gym, user=self.other, session=self.full, status="confirmed")
         Booking.objects.create(gym=self.gym, user=self.member, session=self.full, status="confirmed")
         self.client = APIClient()

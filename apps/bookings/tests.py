@@ -14,7 +14,9 @@ from apps.memberships.models import Membership, MembershipPlan
 from apps.tenants.models import Gym
 
 
-class BookingsAPITestCase(APITestCase):
+class BookingFixtures(APITestCase):
+    """Shared gym, users, sessions and memberships for the booking tests."""
+
     def setUp(self):
         self.client = APIClient()
 
@@ -105,10 +107,22 @@ class BookingsAPITestCase(APITestCase):
             start_date=date.today(),
             end_date=date.today() + timedelta(days=30),
         )
+        # Members need an active membership to be booked (rule added 2026-11-28).
+        self.other_membership = Membership.objects.create(
+            gym=self.gym,
+            user=self.other_member,
+            plan=self.plan,
+            status="active",
+            start_date=date.today(),
+            end_date=date.today() + timedelta(days=30),
+        )
 
     def _auth(self, user, host="ironclad.fitnexus.com"):
         self.client.force_authenticate(user=user)
         self.client.credentials(HTTP_HOST=host)
+
+
+class BookingsAPITestCase(BookingFixtures):
 
     # --- auth / tenant gating ------------------------------------------------
 
@@ -318,3 +332,42 @@ class BookingsAPITestCase(APITestCase):
         self._auth(self.member)
         resp = self.client.delete(reverse("v1:booking-detail", args=[booking.id]))
         self.assertEqual(resp.status_code, 403)
+
+
+class BookingNeedsActiveMembershipTests(BookingFixtures):
+    """Rule added 2026-11-28: a member needs an active membership covering the class date."""
+
+    def _book(self, who, user):
+        self._auth(who)
+        return self.client.post(reverse("v1:booking-list"), {"user": str(user.id), "session": str(self.session.id)})
+
+    def test_member_with_active_membership_can_book_and_it_is_recorded(self):
+        resp = self._book(self.member, self.member)
+        self.assertEqual(resp.status_code, 201, resp.data)
+        self.assertEqual(resp.data["membership"], self.membership.id)
+
+    def test_member_without_membership_is_refused(self):
+        self.other_membership.delete()
+        resp = self._book(self.other_member, self.other_member)
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("membership", resp.data)
+
+    def test_expired_frozen_or_cancelled_membership_is_refused(self):
+        for status in ("expired", "frozen", "cancelled", "pending"):
+            Membership.objects.filter(pk=self.membership.pk).update(status=status)
+            resp = self._book(self.member, self.member)
+            self.assertEqual(resp.status_code, 400, status)
+
+    def test_membership_ending_before_the_class_is_refused(self):
+        Membership.objects.filter(pk=self.membership.pk).update(
+            start_date=date.today() - timedelta(days=30), end_date=date.today()
+        )
+        self.assertEqual(self._book(self.member, self.member).status_code, 400)  # class is tomorrow
+
+    def test_staff_cannot_book_a_member_without_membership_either(self):
+        self.other_membership.delete()
+        self.assertEqual(self._book(self.front_desk, self.other_member).status_code, 400)
+
+    def test_staff_booking_themselves_is_not_affected(self):
+        self.assertEqual(self._book(self.owner, self.owner).status_code, 201)
+
