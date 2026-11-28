@@ -1,0 +1,11 @@
+Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+
+Someone asked to reset the password for your FitNexus account ({{ email }}).
+To choose a new password, open this link:
+
+{{ protocol }}://{{ domain }}{% url 'password-reset-choose' uidb64=uid token=token %}
+
+The link works once. If you didn't ask for this, you can ignore this e-mail;
+your password stays the same.
+
+FitNexus

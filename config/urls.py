@@ -16,6 +16,12 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.accounts.password_reset import (
+    ChooseNewPasswordView,
+    RequestResetView,
+    ResetCompleteView,
+    ResetSentView,
+)
 from apps.accounts.web_views import LoginPageView
 from apps.core.views import (
     app_shell,
@@ -142,6 +148,12 @@ urlpatterns = [
         LoginPageView.as_view(),
         name="web-login",
     ),
+
+    # Forgot password (apps/accounts/password_reset.py).
+    path("password-reset/", RequestResetView.as_view(), name="password-reset"),
+    path("password-reset/sent/", ResetSentView.as_view(), name="password-reset-sent"),
+    path("password-reset/<uidb64>/<token>/", ChooseNewPasswordView.as_view(), name="password-reset-choose"),
+    path("password-reset/complete/", ResetCompleteView.as_view(), name="password-reset-complete"),
 
     # Authenticated web application shell.
     path(

@@ -121,7 +121,7 @@
         $("memberStartDate").value = window.FitNexus.util.localDate();
         $("memberEndDate").value = "";
         $("memberFormError").classList.add("d-none");
-        $("passwordHint").textContent = "(8+ chars)";
+        $("passwordHint").textContent = "(10+ characters)";
     }
 
     function calculateEndDate() {

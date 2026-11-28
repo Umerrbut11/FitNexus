@@ -1,0 +1,16 @@
+{% extends "registration/_reset_base.html" %}
+{% block card %}
+<h1 class="h3 fw-bold mb-1">Forgot your password?</h1>
+<p class="text-secondary">Enter the e-mail you log in with. We'll send you a link to choose a new password.</p>
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <div class="mb-3">
+        <label class="form-label" for="id_email">Email</label>
+        <input class="form-control form-control-lg{% if form.email.errors %} is-invalid{% endif %}" type="email"
+               name="email" id="id_email" autocomplete="email" required autofocus value="{{ form.email.value|default:'' }}">
+        {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    </div>
+    <button class="btn btn-dark btn-lg w-100" type="submit">Send reset link</button>
+</form>
+{% endblock %}

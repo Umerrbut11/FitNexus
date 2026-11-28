@@ -1,0 +1,6 @@
+{% extends "registration/_reset_base.html" %}
+{% block card %}
+<h1 class="h3 fw-bold mb-1">Password changed</h1>
+<p class="text-secondary">You can now sign in with your new password. For safety, any other device that was signed in has been signed out.</p>
+<a class="btn btn-dark btn-lg w-100" href="{% url 'web-login' %}">Sign in</a>
+{% endblock %}

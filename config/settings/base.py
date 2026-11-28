@@ -213,6 +213,10 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": "/api/v1/",
 }
 
+# Sender of password-reset and notification e-mails (production overrides it).
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="FitNexus <no-reply@fitnexus.app>")
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # reset links expire after 1 day
+
 # HttpOnly auth cookies are HTTPS-only unless DEBUG (local development).
 AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=True)
 

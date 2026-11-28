@@ -40,7 +40,10 @@
             </div>
 
             <div class="mb-3">
-                <label for="password" class="form-label">Password</label>
+                <div class="d-flex justify-content-between">
+                    <label for="password" class="form-label">Password</label>
+                    <a href="{% url 'password-reset' %}" class="small">Forgot password?</a>
+                </div>
                 <input
                     type="password"
                     class="form-control form-control-lg"
@@ -75,7 +78,7 @@
         </form>
 
         <div class="login-footer-note">
-            JWT authentication is provided by the existing FitNexus API.
+            New gym? <a href="/signup/">Create your gym's account</a>
         </div>
     </div>
 </div>
