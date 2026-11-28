@@ -411,3 +411,28 @@ class CheckoutFlowTests(APITestCase):
             },
         )
         self.assertEqual(resp.status_code, 201, resp.data)
+
+    # --- web Payments page -----------------------------------------------------------
+
+    def test_payment_list_has_display_fields_for_the_web_page(self):
+        Transaction.objects.create(
+            gym=self.gym, payment=self.payment, payment_method=self.cash, amount="500.00", status="completed"
+        )
+        self._auth(self.member)
+        rows = self.client.get(reverse("v1:payment-list")).data["results"]
+        self.assertEqual(len(rows), 1)  # a member sees only their own payment
+        self.assertEqual(rows[0]["member_email"], "member@example.com")
+        self.assertEqual(rows[0]["plan_name"], "Monthly")
+        self.assertEqual(rows[0]["outstanding"], "1000.00")
+
+    @override_settings(
+        STORAGES={
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        }
+    )
+    def test_payments_page_renders_and_is_linked_from_the_sidebar(self):
+        page = self.client.get(reverse("payments-page"))
+        self.assertContains(page, "js/payments.js")
+        self.assertContains(page, 'data-nav-page="payments"')
+

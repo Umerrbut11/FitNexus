@@ -97,13 +97,22 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 class PaymentSerializer(serializers.ModelSerializer):
     transactions = TransactionSerializer(many=True, read_only=True)
+    # Read-only display helpers for the web app's Payments page.
+    member_name = serializers.SerializerMethodField()
+    member_email = serializers.EmailField(source="membership.user.email", read_only=True)
+    plan_name = serializers.CharField(source="membership.plan.name", read_only=True)
+    outstanding = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
         fields = [
             "id",
             "membership",
+            "member_name",
+            "member_email",
+            "plan_name",
             "amount_due",
+            "outstanding",
             "currency",
             "status",
             "due_date",
@@ -112,6 +121,17 @@ class PaymentSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "status", "transactions", "created_at", "updated_at"]
+
+    def get_member_name(self, payment) -> str:
+        user = payment.membership.user if payment.membership_id else None
+        if user is None:
+            return ""
+        return f"{user.first_name} {user.last_name}".strip() or user.email
+
+    def get_outstanding(self, payment) -> str:
+        from apps.payments.checkout import outstanding_amount
+
+        return str(outstanding_amount(payment))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

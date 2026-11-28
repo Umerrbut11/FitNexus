@@ -20,6 +20,7 @@ from apps.accounts.web_views import LoginPageView
 from apps.core.views import app_shell
 from apps.memberships.web_views import members_page
 from apps.payments.gateway_views import payment_result_page
+from apps.payments.web_views import payments_page
 
 
 def health_check(request):
@@ -142,6 +143,12 @@ urlpatterns = [
         "app/members/",
         members_page,
         name="members-page",
+    ),
+
+    path(
+        "app/payments/",
+        payments_page,
+        name="payments-page",
     ),
 
     # Where JazzCash / Easypaisa customers land after paying.

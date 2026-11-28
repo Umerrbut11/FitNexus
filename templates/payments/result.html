@@ -23,7 +23,7 @@
                 <div class="alert alert-info mb-3">We are checking this payment with {{ checkout.get_provider_display }}. It will show as paid once confirmed.</div>
                 <p class="mb-0"><strong>Reference:</strong> {{ checkout.reference }}</p>
             {% endif %}
-            <a class="btn btn-primary mt-4" href="{% url 'app-shell' %}">Back to FitNexus</a>
+            <a class="btn btn-primary mt-4" href="{% url 'payments-page' %}">Back to payments</a>
         </div>
     </div>
 </div>
