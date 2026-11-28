@@ -371,3 +371,36 @@ class BookingNeedsActiveMembershipTests(BookingFixtures):
     def test_staff_booking_themselves_is_not_affected(self):
         self.assertEqual(self._book(self.owner, self.owner).status_code, 201)
 
+
+
+class TrainerSeesOwnClassBookingsTests(BookingFixtures):
+    """Trainers see (read-only) who is booked into the classes they teach."""
+
+    def setUp(self):
+        super().setUp()
+        self.coach = User.objects.create_user(username="coach", email="coach@ironclad.example", password="x")
+        GymMembership.objects.create(gym=self.gym, user=self.coach, role="trainer")
+        self.coach_session = ClassSession.objects.create(
+            gym=self.gym, class_type=self.class_type, instructor=self.coach,
+            date=date.today() + timedelta(days=2), start_time=time(7, 0), end_time=time(8, 0), capacity=5,
+        )
+        self.in_my_class = Booking.objects.create(gym=self.gym, user=self.member, session=self.coach_session)
+        self.elsewhere = Booking.objects.create(gym=self.gym, user=self.other_member, session=self.session)
+
+    def test_trainer_lists_bookings_of_own_classes_only(self):
+        self._auth(self.coach)
+        ids = {row["id"] for row in self.client.get(reverse("v1:booking-list")).data["results"]}
+        self.assertEqual(ids, {str(self.in_my_class.id)})
+
+    def test_trainer_cannot_change_someone_elses_booking(self):
+        self._auth(self.coach)
+        url = reverse("v1:booking-detail", args=[self.in_my_class.id])
+        resp = self.client.patch(url, {"status": "cancelled"}, format="json")
+        self.assertEqual(resp.status_code, 403)
+        self.in_my_class.refresh_from_db()
+        self.assertEqual(self.in_my_class.status, "confirmed")
+
+    def test_member_still_sees_only_own(self):
+        self._auth(self.other_member)
+        ids = {row["id"] for row in self.client.get(reverse("v1:booking-list")).data["results"]}
+        self.assertEqual(ids, {str(self.elsewhere.id)})

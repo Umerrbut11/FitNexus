@@ -1,7 +1,7 @@
 {% extends "core/app_page.html" %}
 {% load static %}
 {% block eyebrow %}Business{% endblock %}
-{% block description %}Membership plans you sell, and every member's current membership.{% endblock %}
+{% block description %}<span id="plansDescription">Membership plans you sell, and every member's current membership.</span>{% endblock %}
 {% block header_actions %}
 <button class="btn btn-dark" id="addPlanButton" hidden><i class="bi bi-plus-lg me-1"></i>New plan</button>
 {% endblock %}
@@ -31,14 +31,14 @@
 <div class="module-card p-0 overflow-hidden">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Plan</th><th>Price</th><th>Billing</th><th>Length</th><th>Members on plan</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <thead><tr><th>Plan</th><th>Price</th><th>Billing</th><th>Length</th><th data-staff-col>Members on plan</th><th>Status</th><th class="text-end">Action</th></tr></thead>
             <tbody id="plansBody"><tr><td colspan="7" class="text-center text-muted py-4">Loading plans…</td></tr></tbody>
         </table>
     </div>
 </div>
 
 <h2 class="section-title" id="membershipsTitle">Memberships</h2>
-<div class="module-card mb-3">
+<div class="module-card mb-3" id="membershipFilterCard">
     <div class="row g-2 align-items-center">
         <div class="col-md-4"><label class="visually-hidden" for="membershipStatusFilter">Status</label>
             <select class="form-select" id="membershipStatusFilter">
@@ -57,6 +57,6 @@
         </table>
     </div>
 </div>
-<p class="small text-muted mt-3">To add a member or change someone's plan, use the <a href="{% url 'members-page' %}">Members</a> page. To take a payment, use <a href="{% url 'payments-page' %}">Payments</a>.</p>
+<p class="small text-muted mt-3" id="plansStaffNote">To add a member or change someone's plan, use the <a href="{% url 'members-page' %}">Members</a> page. To take a payment, use <a href="{% url 'payments-page' %}">Payments</a>.</p>
 {% endblock %}
 {% block page_scripts %}<script src="{% static 'js/plans.js' %}"></script>{% endblock %}

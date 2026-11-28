@@ -23,7 +23,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (476 tests)
+- Tests: `python manage.py test` (479 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -42,7 +42,7 @@ check-ins and notifications, and prints the Gym ID to type on the login page. Us
 | Members | `/app/members/` | owner, manager, front desk add/edit; owner/manager remove (history kept) and restore |
 | Trainers | `/app/trainers/` | owner, manager add a trainer (new login or existing staff); trainers see profiles |
 | Classes | `/app/classes/` | staff and trainers add one-off or weekly classes and new class types; owner/manager cancel |
-| Bookings | `/app/bookings/` | staff book / mark attended / no-show; members book classes (active membership needed) and cancel their own |
+| Bookings | `/app/bookings/` | staff book / mark attended / no-show; trainers see who is booked into their classes; members book classes (active membership needed) and cancel their own |
 | Attendance | `/app/attendance/` | staff check members in; members see their own visits |
 | Memberships | `/app/memberships/` | everyone sees plans; owner/manager add and stop selling plans |
 | Payments | `/app/payments/` | staff record money received (cash, bank, wallet transfer); members pay online by JazzCash / Easypaisa |

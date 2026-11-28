@@ -200,8 +200,10 @@
         const role = await resolveRole();
         state.role = role;
         if (!STAFF_ROLES.includes(role)) {
-            setStatus("Member management is available to Owner, Manager, and Front Desk users.", "You do not have permission to manage members.");
-            $("addMemberButton").disabled = true;
+            setStatus("", "Member management is for the owner, managers and front desk.");
+            $("addMemberButton").hidden = true;
+            $("membersTableBody").innerHTML = '<tr><td colspan="6" class="text-center text-muted py-5">Not available for your role.</td></tr>';
+            $("memberCount").textContent = "";
             return;
         }
         $("memberSearch").addEventListener("input", () => { clearTimeout(init.searchTimer); init.searchTimer = setTimeout(loadMembers, 250); });

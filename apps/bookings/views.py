@@ -20,6 +20,7 @@ Permission model (Option A, per the approved plan):
 """
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
@@ -41,6 +42,11 @@ class BookingViewSet(viewsets.ModelViewSet):
         queryset = Booking.objects.for_tenant(self.request.tenant).select_related("user", "session__class_type")
         if HasGymRole(*STAFF_ROLES)().has_permission(self.request, self):
             return queryset
+        if HasGymRole("trainer")().has_permission(self.request, self):
+            # Added 2026-11-28: trainers also see who is booked into the classes
+            # THEY teach (read-only: changing someone else's booking is still
+            # refused by the object permission, which needs staff or the owner).
+            return queryset.filter(Q(user=self.request.user) | Q(session__instructor=self.request.user))
         return queryset.filter(user=self.request.user)
 
     def get_permissions(self):

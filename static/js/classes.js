@@ -50,8 +50,9 @@
 
     async function loadInstructors() {
         let people = [];
-        const response = await api.fetch("/api/v1/tenants/staff/");
-        if (response.ok) {
+        const canListStaff = util.roleIn(state.role, ["owner", "manager", "front_desk"]);
+        const response = canListStaff ? await api.fetch("/api/v1/tenants/staff/") : null;
+        if (response && response.ok) {
             people = (await response.json()).filter((p) => INSTRUCTOR_ROLES.includes(p.role));
         } else if (window.FitNexus.me) {
             // Trainers cannot list staff: they can schedule themselves.

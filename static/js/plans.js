@@ -8,6 +8,7 @@
     const TONE = { active: "success", pending: "info", frozen: "warning", expired: "secondary", cancelled: "danger" };
     const state = { role: "", plans: [], memberships: [] };
     const canManage = () => util.roleIn(state.role, ["owner", "manager"]);
+    const isStaff = () => util.roleIn(state.role, ["owner", "manager", "front_desk"]);
 
     function error(message) { util.showMessage($("pageError"), message, true); }
     function notice(message) { util.showMessage($("pageNotice"), message, false); }
@@ -15,17 +16,17 @@
     function renderPlans() {
         const counts = {};
         state.memberships.filter((m) => m.status === "active").forEach((m) => { counts[m.plan] = (counts[m.plan] || 0) + 1; });
-        util.rows($("plansBody"), state.plans, (p) => `
+        util.rows($("plansBody"), state.plans.filter((p) => isStaff() || p.is_active), (p) => `
             <tr>
                 <td><strong>${util.escapeHtml(p.name)}</strong><div class="small text-muted">${util.escapeHtml(p.description)}</div></td>
                 <td>${util.escapeHtml(util.money(p.price))}</td>
                 <td>${util.escapeHtml(INTERVAL[p.billing_interval] || p.billing_interval)}</td>
                 <td>${util.escapeHtml(p.duration_days)} days</td>
-                <td>${counts[p.id] || 0}</td>
+                ${isStaff() ? `<td>${counts[p.id] || 0}</td>` : ""}
                 <td>${p.is_active ? util.badge("On sale", "success") : util.badge("Not on sale", "secondary")}</td>
                 <td class="text-end">${canManage()
                     ? `<button class="btn btn-sm btn-outline-secondary" data-plan="${util.escapeHtml(p.id)}" data-active="${p.is_active}">${p.is_active ? "Stop selling" : "Start selling"}</button>` : ""}</td>
-            </tr>`, 7, "No plans yet.");
+            </tr>`, isStaff() ? 7 : 6, "No plans yet.");
     }
 
     function renderMemberships() {
@@ -99,7 +100,13 @@
         if (!(await window.FitNexus.ready)) return;
         state.role = await auth.resolveRole();
         util.toggle($("addPlanButton"), canManage());
-        if (!util.roleIn(state.role, ["owner", "manager", "front_desk"])) $("membershipsTitle").textContent = "My membership";
+        if (!isStaff()) {
+            $("membershipsTitle").textContent = "My membership";
+            $("plansDescription").textContent = "The plans this gym offers, and your own membership.";
+            document.querySelectorAll("[data-staff-col]").forEach((el) => { el.hidden = true; });
+            util.toggle($("membershipFilterCard"), false);
+            $("plansStaffNote").textContent = "To change or renew your plan, ask at the front desk. You can pay on the Payments page.";
+        }
         load();
     });
 })();

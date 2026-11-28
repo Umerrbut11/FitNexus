@@ -16,6 +16,8 @@
 
     function actions(b) {
         if (b.status !== "confirmed") return "";
+        // Trainers see bookings for their classes, but can only cancel their own.
+        if (!isStaff() && window.FitNexus.me && b.user !== window.FitNexus.me.id) return "";
         const id = util.escapeHtml(b.id);
         const staff = isStaff()
             ? `<button class="btn btn-sm btn-outline-success" data-status="attended" data-id="${id}">Attended</button>
@@ -159,8 +161,13 @@
         if (isStaff()) {
             util.toggle($("addBookingButton"), true);
             loadFormChoices();
+        } else if (state.role === "trainer") {
+            $("bookingsListTitle").textContent = "Bookings for my classes";
+            util.toggle($("bookingsListTitle"), true);
+            $("bookingSearch").placeholder = "Search member or class";
         } else {
             util.toggle($("bookClassSection"), true);
+            util.toggle($("bookingsListTitle"), true);
             await checkMembership();
             loadUpcoming();
         }

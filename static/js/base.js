@@ -299,6 +299,42 @@
         confirmClick: confirmClick
     };
 
+    // Sidebar shows only the pages a role can use (the server still checks
+    // every request; this just avoids sending people to pages that say "not
+    // available for your role").
+    const NAV_BY_ROLE = {
+        owner: null, // everything
+        manager: null,
+        front_desk: ["dashboard", "members", "classes", "bookings", "attendance", "memberships", "payments", "reports", "notifications"],
+        trainer: ["dashboard", "trainers", "classes", "bookings", "reports", "notifications"],
+        member: ["dashboard", "bookings", "attendance", "memberships", "payments", "notifications"],
+    };
+    const NAV_LABEL_BY_ROLE = {
+        member: { attendance: "My visits", memberships: "My membership", payments: "My payments" },
+    };
+
+    function applyRoleNav(role) {
+        const allowed = NAV_BY_ROLE[role];
+        const labels = NAV_LABEL_BY_ROLE[role] || {};
+        document.querySelectorAll(".sidebar-link[data-nav-page]").forEach(function (link) {
+            const page = link.dataset.navPage;
+            if (allowed && allowed.indexOf(page) === -1) link.hidden = true;
+            if (labels[page]) {
+                const span = link.querySelector("span");
+                if (span) span.textContent = labels[page];
+            }
+        });
+        document.querySelectorAll(".sidebar-section-title").forEach(function (title) {
+            let el = title.nextElementSibling;
+            let visible = false;
+            while (el && !el.classList.contains("sidebar-section-title")) {
+                if (!el.hidden) visible = true;
+                el = el.nextElementSibling;
+            }
+            title.hidden = !visible;
+        });
+    }
+
     window.FitNexus.ready = ensureAuthenticated().then(function (authenticated) {
         if (!authenticated) return false;
         const email = read(KEYS.email);
@@ -309,6 +345,9 @@
         const tenantTarget = document.getElementById("currentTenantId");
         const tenantId = read(KEYS.tenantId);
         if (tenantTarget && tenantId) tenantTarget.textContent = tenantId;
+        if (document.querySelector(".app-sidebar")) {
+            resolveRole().then(applyRoleNav).catch(function () { /* keep full menu */ });
+        }
         return true;
     });
 })();

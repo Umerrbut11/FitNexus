@@ -35,7 +35,19 @@
         }).join("");
     }
 
+    // Which analytics each role may read (mirrors apps/analytics/views.py), so
+    // the page does not ask for data it will be refused.
+    const ANALYTICS_ROLES = {
+        memberships: ["owner", "manager"],
+        revenue: ["owner", "manager"],
+        attendance: ["owner", "manager", "front_desk"],
+        classes: ["owner", "manager", "front_desk"],
+        bookings: ["owner", "manager", "front_desk"],
+        trainers: ["owner", "manager", "trainer"],
+    };
+
     async function get(path, period) {
+        if (!(ANALYTICS_ROLES[path] || []).includes(role)) return null;
         const response = await api.fetch(`/api/v1/analytics/${path}/?period=${encodeURIComponent(period)}`);
         return response.ok ? response.json() : null; // 403 = not for this role: card simply hidden
     }
@@ -59,7 +71,8 @@
         if (attendance) cards.push(kpi("Check-ins", attendance.data.total_check_ins, `${attendance.data.distinct_attendees} different members`));
         if (bookings) cards.push(kpi("Bookings", bookings.data.total_bookings, `${pct(bookings.data.cancellation_rate_percent)} cancelled · ${pct(bookings.data.no_show_rate_percent)} no-show`));
         if (classes) cards.push(kpi("Class fill rate", pct(classes.data.average_utilization_percent), `${classes.data.cancelled_sessions} cancelled sessions`));
-        $("kpis").innerHTML = cards.join("") || '<div class="text-muted">No analytics are available for your role.</div>';
+        $("kpis").innerHTML = cards.join("");
+        util.toggle($("kpis"), cards.length > 0);
 
         util.toggle($("popularClassesCard"), !!classes);
         if (classes) $("popularClasses").innerHTML = bars(classes.data.most_popular_classes, (c) => c.class_type_name, (c) => c.utilization_percent, 100, pct);

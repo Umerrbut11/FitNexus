@@ -85,6 +85,11 @@
         if (util.roleIn(state.role, STAFF)) {
             util.toggle($("checkInForm"), true);
             loadFormChoices();
+        } else {
+            // Members (and trainers) only see their own visits.
+            $("attendanceDescription").textContent = "Your visits to the gym. The front desk checks you in.";
+            util.toggle($("kpiPeopleCard"), false);
+            util.toggle($("checkInSearchCard"), false);
         }
         load();
     });
