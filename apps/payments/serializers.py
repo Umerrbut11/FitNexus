@@ -33,6 +33,26 @@ class PaymentMethodSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
+    def validate_provider_metadata(self, value):
+        """
+        Security review 2026-11-28: payment methods are readable by every member
+        (they choose how to pay), so this may only hold the public account
+        details members need, e.g. {"account": "Meezan Bank A/C 0123, Title: Iron Gym"}.
+        Gateway keys live in the server's .env, never here.
+        """
+        if not isinstance(value, dict) or set(value) - {"account"}:
+            raise serializers.ValidationError('Only {"account": "..."} is allowed here.')
+        account = value.get("account", "")
+        if not isinstance(account, str) or len(account) > 150:
+            raise serializers.ValidationError("Account details must be text of at most 150 characters.")
+        return {"account": account.strip()} if account.strip() else {}
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        metadata = data.get("provider_metadata") or {}
+        data["provider_metadata"] = {"account": metadata["account"]} if metadata.get("account") else {}
+        return data
+
     def validate_display_name(self, display_name):
         """
         Pre-checks the (gym, display_name) uniqueness constraint

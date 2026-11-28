@@ -12,7 +12,7 @@ from apps.accounts.models import GymMembership
 from apps.accounts.permissions import HasGymRole
 from apps.core.permissions import IsTenantScoped
 from apps.tenants.models import Gym
-from apps.tenants.serializers import GymOnboardingSerializer, GymSerializer
+from apps.tenants.serializers import GymOnboardingSerializer, GymSerializer, GymSettingsSerializer
 from apps.tenants.services import update_gym
 
 ANY_ROLE = ("owner", "manager", "front_desk", "trainer", "member")
@@ -110,15 +110,19 @@ class GymProfileView(APIView):
         ).role
         return Response(data)
 
-    def patch(self, request):
-        serializer = GymSerializer(request.tenant, data=request.data, partial=True)
+    def _save(self, request, partial):
+        serializer = GymSettingsSerializer(request.tenant, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
+        new_slug = serializer.validated_data.get("slug")
+        if new_slug and new_slug != request.tenant.slug and not HasGymRole("owner")().has_permission(request, self):
+            return Response({"slug": ["Only the owner can change the gym's web address."]},
+                            status=status.HTTP_403_FORBIDDEN)
         updated_gym = update_gym(request.tenant, serializer.validated_data)
         return Response(GymSerializer(updated_gym).data)
 
+    def patch(self, request):
+        return self._save(request, partial=True)
+
     def put(self, request):
-        serializer = GymSerializer(request.tenant, data=request.data, partial=False)
-        serializer.is_valid(raise_exception=True)
-        updated_gym = update_gym(request.tenant, serializer.validated_data)
-        return Response(GymSerializer(updated_gym).data)
+        return self._save(request, partial=False)
 

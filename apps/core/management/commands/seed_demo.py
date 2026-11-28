@@ -53,7 +53,9 @@ class Command(BaseCommand):
         if Gym.objects.filter(slug=SLUG).exists():
             raise CommandError("The demo gym already exists; nothing to do.")
 
-        gym = Gym.objects.create(name="Demo Gym", slug=SLUG, email="hello@demo-gym.pk", city="Multan", country="PK")
+        gym = Gym.objects.create(
+            name="Demo Gym", slug=SLUG, email="hello@demo-gym.pk", city="Multan", country="PK", timezone="Asia/Karachi"
+        )
 
         def person(username, first, last, role):
             user = User.objects.create_user(

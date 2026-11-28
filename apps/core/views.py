@@ -39,3 +39,4 @@ memberships_page = app_page("memberships/plans.html", "Memberships", "membership
 reports_page = app_page("reports/reports.html", "Reports", "reports")
 notifications_page = app_page("notifications/notifications.html", "Notifications", "notifications")
 team_page = app_page("tenants/team.html", "Team", "team")
+settings_page = app_page("tenants/settings.html", "Settings", "settings")

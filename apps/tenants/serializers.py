@@ -69,3 +69,25 @@ class GymOnboardingSerializer(serializers.ModelSerializer):
         owner = self.context["request"].user
         gym, _ = create_gym_with_owner(validated_data, owner=owner)
         return gym
+
+
+class GymSettingsSerializer(GymSerializer):
+    """
+    What the Settings page may change through /api/v1/tenants/me/ (security
+    review 2026-11-28): `is_active` (switching the whole gym off) is never
+    writable here, and the time zone must be a real IANA zone name. Changing
+    the web address (slug) is checked for owner-only in the view.
+    """
+
+    class Meta(GymSerializer.Meta):
+        read_only_fields = ["id", "is_active", "created_at", "updated_at"]
+
+    def validate_timezone(self, value):
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise serializers.ValidationError("Unknown time zone. Use a name like Asia/Karachi.") from exc
+        return value
+

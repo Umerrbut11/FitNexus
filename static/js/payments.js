@@ -180,6 +180,12 @@
         ]);
         state.payments = payments;
         state.methods = methods.filter((m) => ONLINE_TYPES.includes(m.method_type) && m.is_active !== false);
+        // Members: list every active way to pay, with the gym's account details.
+        const ways = methods.filter((m) => m.is_active !== false);
+        const showWays = !RECORD_ROLES.includes(state.role) && ways.length > 0;
+        $("waysToPay").classList.toggle("d-none", !showWays);
+        $("waysToPayList").innerHTML = ways.map((m) => `<li>${escapeHtml(m.display_name)}${m.provider_metadata && m.provider_metadata.account
+            ? `: <span class="text-muted">${escapeHtml(m.provider_metadata.account)}</span>` : ""}</li>`).join("");
         state.checkouts = checkouts;
         $("noOnlineMethods").classList.toggle("d-none", state.methods.length > 0);
         renderPayments();
