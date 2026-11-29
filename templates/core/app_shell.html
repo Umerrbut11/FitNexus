@@ -18,11 +18,22 @@
         <main class="app-content">
             {% include "core/_messages.html" %}
 
-            <div class="content-header">
+            <div class="content-header dash-header">
                 <div>
-                    <div class="content-eyebrow">Workspace</div>
+                    <div class="content-eyebrow" id="dashDate">Workspace</div>
                     <h1>Dashboard</h1>
-                    <p>Welcome to FitNexus{% if request.tenant %}, {{ request.tenant.name }}{% endif %}.</p>
+                    <p id="dashGreeting">Welcome to FitNexus{% if request.tenant %}, {{ request.tenant.name }}{% endif %}.</p>
+                </div>
+                <div class="dash-tools">
+                    <div class="quick-actions" id="quickActions" aria-label="Quick actions"></div>
+                    <label class="visually-hidden" for="dashPeriod">Period</label>
+                    <select class="form-select form-select-sm" id="dashPeriod" hidden>
+                        <option value="last_7_days">Last 7 days</option>
+                        <option value="last_30_days" selected>Last 30 days</option>
+                        <option value="this_month">This month</option>
+                        <option value="last_month">Last month</option>
+                        <option value="this_year">This year</option>
+                    </select>
                 </div>
             </div>
 
@@ -41,46 +52,154 @@
             </div>
 
             <section class="row g-3" aria-label="Dashboard metrics">
-                <div class="col-12 col-md-6 col-xl-3" id="members">
-                    <div class="module-card h-100">
+                <div class="col-6 col-xl-3" id="members">
+                    <div class="module-card kpi-card h-100">
                         <div class="module-icon"><i class="bi bi-people-fill"></i></div>
                         <div class="module-label">Members</div>
                         <div class="module-value" data-kpi="memberships">—</div>
+                        <div class="kpi-spark" data-spark="memberships"></div>
                         <div class="module-description">
                             Active memberships in this gym.
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12 col-md-6 col-xl-3" id="classes">
-                    <div class="module-card h-100">
+                <div class="col-6 col-xl-3" id="classes">
+                    <div class="module-card kpi-card h-100">
                         <div class="module-icon"><i class="bi bi-calendar3"></i></div>
                         <div class="module-label">Revenue</div>
                         <div class="module-value" data-kpi="revenue">—</div>
+                        <div class="kpi-spark" data-spark="revenue"></div>
                         <div class="module-description">
                             Total revenue reported by the dashboard API.
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12 col-md-6 col-xl-3" id="bookings">
-                    <div class="module-card h-100">
+                <div class="col-6 col-xl-3" id="bookings">
+                    <div class="module-card kpi-card h-100">
                         <div class="module-icon"><i class="bi bi-journal-check"></i></div>
                         <div class="module-label">Bookings</div>
                         <div class="module-value" data-kpi="bookings">—</div>
+                        <div class="kpi-spark" data-spark="bookings"></div>
                         <div class="module-description">
                             Booking activity reported by the dashboard API.
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12 col-md-6 col-xl-3" id="attendance">
-                    <div class="module-card h-100">
+                <div class="col-6 col-xl-3" id="attendance">
+                    <div class="module-card kpi-card h-100">
                         <div class="module-icon"><i class="bi bi-check2-circle"></i></div>
                         <div class="module-label">Attendance</div>
                         <div class="module-value" data-kpi="attendance">—</div>
+                        <div class="kpi-spark" data-spark="attendance"></div>
                         <div class="module-description">
                             Attendance rate reported by the dashboard API.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- Owner / manager -->
+            <section class="dash-panels" id="bizPanels" hidden>
+                <div class="row g-3 mt-0">
+                    <div class="col-12 col-xl-8">
+                        <div class="module-card h-100">
+                            <div class="panel-head">
+                                <h2 class="panel-title">Activity</h2>
+                                <div class="seg-control" role="tablist" aria-label="Activity chart">
+                                    <button type="button" class="seg-btn active" data-series="revenue" role="tab" aria-selected="true">Revenue</button>
+                                    <button type="button" class="seg-btn" data-series="checkins" role="tab" aria-selected="false">Check-ins</button>
+                                    <button type="button" class="seg-btn" data-series="bookings" role="tab" aria-selected="false">Bookings</button>
+                                </div>
+                            </div>
+                            <div class="panel-sub" id="activitySummary"></div>
+                            <div class="chart-wrap"><canvas id="activityChart" aria-label="Activity chart" role="img"></canvas>
+                                <div class="chart-fallback" id="activityFallback" hidden></div></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-xl-4">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Members by plan</h2></div>
+                            <div class="donut-wrap"><canvas id="planChart" aria-label="Members by plan" role="img"></canvas>
+                                <div class="donut-center"><strong id="planTotal">0</strong><span>active</span></div></div>
+                            <ul class="chart-legend" id="planLegend"></ul>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Today's classes</h2>
+                                <a class="panel-link" href="{% url 'classes-page' %}">Schedule <i class="bi bi-arrow-right"></i></a></div>
+                            <ol class="timeline" id="bizSessions"></ol>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Needs attention</h2>
+                                <span class="count-pill" id="attentionCount">0</span></div>
+                            <ul class="attention-list" id="attentionList"></ul>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Busiest hours</h2><span class="panel-hint">top hours by check-ins</span></div>
+                            <div class="peak-list" id="peakHours"></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Most active members</h2><span class="panel-hint">check-ins</span></div>
+                            <ol class="leaderboard" id="topMembers"></ol>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Trainer -->
+            <section class="dash-panels" id="trainerPanels" hidden>
+                <div class="row g-3 mt-0">
+                    <div class="col-12 col-lg-7">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">My classes today</h2>
+                                <a class="panel-link" href="{% url 'bookings-page' %}">Who is coming <i class="bi bi-arrow-right"></i></a></div>
+                            <ol class="timeline" id="trainerSessions"></ol>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-5">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Class fill rate</h2></div>
+                            <div class="ring-wrap"><div class="ring" id="trainerRing"><span id="trainerRingText">—</span></div></div>
+                            <p class="panel-sub text-center mb-0">How full your classes were in the last 30 days.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Member -->
+            <section class="dash-panels" id="memberPanels" hidden>
+                <div class="row g-3 mt-0">
+                    <div class="col-12 col-lg-4">
+                        <div class="module-card h-100 text-center">
+                            <div class="panel-head"><h2 class="panel-title">My membership</h2></div>
+                            <div class="ring-wrap"><div class="ring" id="memberRing"><span id="memberRingText">—</span><small id="memberRingSub"></small></div></div>
+                            <p class="panel-sub mb-3" id="memberRingNote"></p>
+                            <a class="btn btn-dark btn-sm" href="{% url 'memberships-page' %}">View membership</a>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Upcoming classes</h2>
+                                <a class="panel-link" href="{% url 'bookings-page' %}">Book <i class="bi bi-arrow-right"></i></a></div>
+                            <ol class="timeline" id="memberBookings"></ol>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <div class="module-card h-100">
+                            <div class="panel-head"><h2 class="panel-title">Latest updates</h2>
+                                <a class="panel-link" href="{% url 'notifications-page' %}">All <i class="bi bi-arrow-right"></i></a></div>
+                            <ul class="feed" id="memberFeed"></ul>
                         </div>
                     </div>
                 </div>
@@ -95,5 +214,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"
+        integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
 {% endblock %}

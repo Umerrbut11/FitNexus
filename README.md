@@ -9,6 +9,12 @@ trainers, workout plans, notifications, reports and analytics, role-based dashbo
 
 **Roles per gym:** owner, manager, front desk, trainer, member. A user can have a different role at each gym.
 
+![Owner dashboard](docs/screenshots/dashboard_owner.png)
+
+| Dark mode | Member dashboard |
+|---|---|
+| ![Dark mode](docs/screenshots/dashboard_owner_dark.png) | ![Member dashboard](docs/screenshots/dashboard_member.png) |
+
 ## Stack
 Django 5.2 · DRF 3.18 · SimpleJWT · PostgreSQL · Celery + Redis · drf-spectacular (OpenAPI) · Bootstrap web UI.
 
@@ -23,7 +29,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (555 tests)
+- Tests: `python manage.py test` (557 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -34,6 +40,16 @@ Tip: set `DJANGO_TIME_ZONE=Asia/Karachi` in `.env` so "today" on the server matc
 "Demo Gym" with an owner, manager, front desk, trainer, five members, plans, payments, classes, bookings,
 check-ins and notifications, and prints the Gym ID to type on the login page. Users: `owner@demo-gym.pk`, `manager@…`,
 `frontdesk@…`, `trainer@…`, `member1@…` … `member5@demo-gym.pk`. It refuses to run unless `DEBUG` is on.
+Add `--history` to also create about six weeks of past check-ins and paid renewals, so the dashboard charts have a shape.
+
+## Interface
+- **Role-based dashboard.** Owner/manager: KPI cards with sparklines, an activity chart (revenue, check-ins or
+  bookings), members by plan, today's classes with *On now / Next* tags, a *Needs attention* list (overdue bills,
+  memberships ending soon), busiest hours and most active members, a period switch and quick actions. Trainer:
+  today's classes and a fill-rate ring. Member: days-left ring, upcoming classes and latest updates.
+- **Light and dark mode** (follows the device, with a switch in the top bar), success messages as toasts,
+  click any table heading to sort, press `/` to jump to the search box, phone layout.
+- Chart.js is pinned with a Subresource Integrity hash; if it cannot load, the dashboard still shows every number.
 
 ## Reminders and e-mails (scheduled jobs)
 - `python manage.py run_daily_jobs`: marks ended memberships as expired and sends reminders (membership ending in

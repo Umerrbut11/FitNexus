@@ -189,6 +189,21 @@ class AnalyticsAPITestCase(APITestCase):
         resp = self.client.get(reverse("v1:analytics-attendance"))
         self.assertEqual(resp.status_code, 200)
 
+    def test_peak_hours_use_the_gyms_time_zone(self):
+        # A check-in at 02:30 UTC is 07:30 in Karachi (UTC+5): it must count as hour 7, not 2.
+        self.gym.timezone = "Asia/Karachi"
+        self.gym.save(update_fields=["timezone"])
+        CheckIn.objects.filter(gym=self.gym).delete()
+        stamp = timezone.now().replace(hour=2, minute=30, second=0, microsecond=0)
+        if stamp > timezone.now():
+            stamp -= timedelta(days=1)
+        check_in = CheckIn.objects.create(gym=self.gym, user=self.member, method="self_service")
+        CheckIn.objects.filter(pk=check_in.pk).update(checked_in_at=stamp)
+        self._auth(self.owner)
+        resp = self.client.get(reverse("v1:analytics-attendance"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["data"]["peak_attendance_hours"], [{"hour": 7, "count": 1}])
+
     def test_front_desk_can_access_classes_analytics(self):
         self._auth(self.front_desk)
         resp = self.client.get(reverse("v1:analytics-classes"))

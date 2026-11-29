@@ -5,7 +5,7 @@
   "title": "Sign up a new gym from the login page",
   "criteria": "Account + gym created, owner lands on the dashboard and sees the Gym ID and next steps",
   "result": "PASS",
-  "detail": "Gym ID 46e85cc0-3e76-4e4b-911f-c921dbc8b876"
+  "detail": "Gym ID 03d0afbd-3239-431b-9ee0-74ff22c9a937"
  },
  {
   "id": "UAT-02",
@@ -37,7 +37,7 @@
   "title": "Register two members (one whose membership has lapsed)",
   "criteria": "Both appear in the member list",
   "result": "PASS",
-  "detail": "Ayesha Test ayesha@uat-gym.pk Monthly Active 2026-12-28 No Edit | Zara Test zara@uat-gym.pk Monthly Expired 2026-11-18 No Edit"
+  "detail": "Ayesha Test ayesha@uat-gym.pk Monthly Active 2026-12-30 No Edit | Zara Test zara@uat-gym.pk Monthly Expired 2026-11-20 No Edit"
  },
  {
   "id": "UAT-06",
@@ -45,7 +45,7 @@
   "title": "Schedule a weekly HIIT class (new class type)",
   "criteria": "Weekly class listed as Running and its sessions in the timetable",
   "result": "PASS",
-  "detail": "Weekly class added: 9 session(s) created up to Jan 24, 2027."
+  "detail": "Weekly class added: 9 session(s) created up to Jan 26, 2027."
  },
  {
   "id": "UAT-07",
@@ -69,7 +69,7 @@
   "title": "See who is coming to my class",
   "criteria": "Member's name listed under 'Bookings for my classes'",
   "result": "PASS",
-  "detail": "Ayesha Test ayesha@uat-gym.pk HIIT Blast Nov 29, 2026 · 18:00 Confirmed Nov 28, 2026, 10:12 PM "
+  "detail": "Ayesha Test ayesha@uat-gym.pk HIIT Blast Dec 1, 2026 · 18:00 Confirmed Nov 30, 2026, 1:48 AM "
  },
  {
   "id": "UAT-10",
@@ -85,7 +85,7 @@
   "title": "Check today's numbers",
   "criteria": "Dashboard shows 1 active member, PKR 5,000 revenue, 100% attendance",
   "result": "PASS",
-  "detail": "Active members 1 1 new · 1 expired in the last 30 days | Revenue (30 days) PKR 5,000.00 Expected monthly income from active memberships: PKR 5,000.00 | Bookings (30 days) 1 0% cancelled · 0% no-show | Attendance 100% of active members visited in the last 30 days · 1 check-ins in total"
+  "detail": "Active members 1 0 new · 1 expired in this period | Revenue PKR 5,000.00 Expected monthly income from active memberships: PKR 5,000.00 | Bookings 1 0% cancelled · 0% no-show | Attendance 100% of active members visited · 1 check-ins in total"
  },
  {
   "id": "UAT-12",
@@ -93,7 +93,7 @@
   "title": "Move tomorrow's class to another room and time",
   "criteria": "Member sees the new time when booking",
   "result": "PASS",
-  "detail": "Nov 29, 2026 · 19:00–19:45 HIIT Blast Hamza Khan Studio B 9 of 10 Booked"
+  "detail": "Dec 1, 2026 · 19:00–19:45 HIIT Blast Hamza Khan Studio B 9 of 10 Booked"
  },
  {
   "id": "UAT-13",
@@ -101,7 +101,7 @@
   "title": "Cancel the class",
   "criteria": "Member's booking becomes cancelled and she gets a notification",
   "result": "PASS",
-  "detail": "Cancelled: HIIT Blast on 29 Nov at 19:00 high"
+  "detail": "Cancelled: HIIT Blast on 01 Dec at 19:00 high"
  },
  {
   "id": "UAT-14",

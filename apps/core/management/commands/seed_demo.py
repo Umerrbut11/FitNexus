@@ -8,11 +8,18 @@ five members, plans, memberships, payments (3 paid, 1 unpaid), classes,
 bookings, check-ins and notifications. All demo users share the password you pass in (nothing is
 hard-coded). Refuses to run unless DEBUG is on, so it can never touch a live
 database. Safe to re-run: it stops if the demo gym already exists.
+
+    python manage.py seed_demo --password "..." --history
+
+--history also adds about six weeks of past check-ins and paid renewals, so the
+dashboard charts (activity, busiest hours, most active members) have a shape.
 """
 
 from __future__ import annotations
 
-from datetime import time, timedelta
+import random
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 
 from django.conf import settings
@@ -27,6 +34,7 @@ from apps.attendance.models import CheckIn
 from apps.bookings.models import Booking
 from apps.classes.models import ClassSession, ClassType
 from apps.memberships.models import Membership, MembershipPlan, Payment, PaymentMethod, Transaction
+from apps.notifications.models import Notification
 from apps.notifications.services import create_notification
 from apps.payments.services import record_transaction
 from apps.tenants.models import Gym
@@ -40,6 +48,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--password", required=True, help="Password for every demo user.")
+        parser.add_argument("--history", action="store_true", help="Also add ~6 weeks of past check-ins and payments.")
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -136,6 +145,9 @@ class Command(BaseCommand):
                 if status == "attended":
                     CheckIn.objects.create(gym=gym, user=member, booking=booking, method="manual", checked_in_by=desk)
 
+        if options.get("history"):
+            self._add_history(gym, members, memberships, cash, desk, today)
+
         create_notification(gym, owner, "payment_received", "Payment received",
                             body="Ayesha Malik paid PKR 5,000 for the Monthly plan.")
         create_notification(gym, owner, "membership_expiring", "Membership expiring soon",
@@ -148,3 +160,31 @@ class Command(BaseCommand):
             f"Log in as owner@demo-gym.pk (or manager@, frontdesk@, trainer@, member1@ ... member5@demo-gym.pk) "
             f"with the password you chose, and enter the Gym ID on the login page."
         ))
+
+    def _add_history(self, gym, members, memberships, cash, desk, today):
+        """Past check-ins (busy mornings and evenings) and earlier paid renewals, back-dated."""
+        rng = random.Random(2026)  # fixed seed: the same demo every time  # noqa: S311
+        tz = ZoneInfo(gym.timezone)  # times are in the gym's own local time
+        hours = [6, 7, 7, 8, 8, 9, 12, 13, 17, 18, 18, 19, 19, 20, 21]
+        for days_ago in range(1, 43):
+            day = today - timedelta(days=days_ago)
+            visitors = rng.sample(members[:4], k=rng.randint(1, 4))
+            for member in visitors:
+                stamp = timezone.make_aware(datetime.combine(day, time(rng.choice(hours), rng.randint(0, 59))), tz)
+                check_in = CheckIn.objects.create(gym=gym, user=member, method="manual", checked_in_by=desk)
+                CheckIn.objects.filter(pk=check_in.pk).update(checked_in_at=stamp)
+
+        for i, membership in enumerate(memberships[:4]):
+            for months_back in (1, 2) if i % 2 == 0 else (3,):
+                due = today - timedelta(days=30 * months_back - i * 3)
+                bill = Payment.objects.create(
+                    gym=gym, membership=membership, amount_due=membership.plan.price, currency="PKR", due_date=due,
+                )
+                txn = record_transaction(
+                    gym=gym, payment=bill, payment_method=cash, transaction_type=Transaction.TransactionType.CHARGE,
+                    amount=membership.plan.price, notes="Earlier renewal (demo history)",
+                )
+                paid_at = timezone.make_aware(datetime.combine(due, time(11, 30)), tz)
+                Transaction.objects.filter(pk=getattr(txn, "pk", None)).update(processed_at=paid_at, created_at=paid_at)
+                # Old payments should not show up as brand-new "payment received" alerts.
+                Notification.objects.filter(gym=gym, metadata__payment_id=str(bill.id)).delete()

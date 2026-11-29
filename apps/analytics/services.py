@@ -31,6 +31,7 @@ Each function's docstring says which kind it computes.
 
 from collections import namedtuple
 from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Case, Count, DecimalField, ExpressionWrapper, F, IntegerField, OuterRef, Q, Subquery, Sum, When
 from django.db.models.functions import Coalesce, ExtractHour, TruncDate, TruncMonth
@@ -66,6 +67,13 @@ _MRR_INTERVAL_DIVISOR = {
     MembershipPlan.BillingInterval.SEMI_ANNUAL: 6,
     MembershipPlan.BillingInterval.ANNUAL: 12,
 }
+
+
+def _gym_tz(gym):
+    try:
+        return ZoneInfo(gym.timezone or "UTC")
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo("UTC")
 
 
 def _display_names(user_ids) -> dict:
@@ -397,8 +405,9 @@ def get_attendance_analytics(gym, period: Period) -> dict:
         check_ins.annotate(day=TruncDate("checked_in_at")).values("day").annotate(count=Count("id")).order_by("day")
     )
 
+    # Hours in the gym's own time zone (not the server's UTC), so 7 am in Multan shows as 7, not 2.
     peak_hours = list(
-        check_ins.annotate(hour=ExtractHour("checked_in_at"))
+        check_ins.annotate(hour=ExtractHour("checked_in_at", tzinfo=_gym_tz(gym)))
         .values("hour")
         .annotate(count=Count("id"))
         .order_by("-count")[:5]

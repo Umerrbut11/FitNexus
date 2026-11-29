@@ -25,6 +25,17 @@ class SeedDemoTests(TestCase):
         self.assertEqual(gym.timezone, "Asia/Karachi")
 
     @override_settings(DEBUG=True)
+    def test_history_adds_past_check_ins_and_payments(self):
+        from apps.attendance.models import CheckIn
+        from apps.memberships.models import Transaction
+
+        call_command("seed_demo", "--password", "Seed-Strong-2026!", "--history", stdout=StringIO())
+        gym = Gym.objects.get(slug="demo-gym")
+        self.assertGreater(CheckIn.objects.filter(gym=gym, booking__isnull=True).count(), 40)
+        oldest = Transaction.objects.filter(gym=gym).order_by("processed_at").first()
+        self.assertLess(oldest.processed_at.date(), Payment.objects.filter(gym=gym).order_by("-due_date").first().due_date)
+
+    @override_settings(DEBUG=True)
     def test_refuses_weak_password_and_second_run(self):
         with self.assertRaises(CommandError):
             call_command("seed_demo", "--password", "12345678", stdout=StringIO())

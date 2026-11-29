@@ -13,6 +13,9 @@
     </div>
 
     <div class="topbar-right">
+        <button type="button" class="btn theme-toggle" id="themeToggle" aria-label="Switch between light and dark mode" title="Light / dark mode">
+            <i class="bi bi-moon-stars"></i>
+        </button>
         <div class="tenant-summary">
             <span class="tenant-label">GYM</span>
             <strong>{% if request.tenant %}{{ request.tenant.name }}{% else %}<span id="currentTenantId">FitNexus</span>{% endif %}</strong>
