@@ -269,3 +269,29 @@ class UUIDPrimaryKeyModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+class IdempotencyKey(models.Model):
+    """
+    Checklist 2027-01-02: a POST that moves money (record a payment, a transaction, start an
+    online checkout) sent twice with the same `Idempotency-Key` header is done once; the second
+    time the stored answer is sent back. See apps/core/idempotency.py.
+
+    One row per (gym, user, key). `request_hash` covers the method, path and body, so the same
+    key with other data is refused. The row is written in the request's own transaction
+    (ATOMIC_REQUESTS), so a request that fails leaves no key behind and can be sent again.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    gym = models.ForeignKey("tenants.Gym", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=100)
+    request_hash = models.CharField(max_length=64)
+    status_code = models.PositiveSmallIntegerField()
+    response = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["gym", "user", "key"], name="uniq_idempotency_key_per_user"),
+        ]

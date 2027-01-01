@@ -28,6 +28,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import HasGymRole
+from apps.core.idempotency import idempotent
 from apps.core.permissions import IsTenantScoped
 from apps.memberships.models import GatewayCheckout, Payment, PaymentMethod
 from apps.payments.checkout import (
@@ -84,6 +85,7 @@ class StartCheckoutView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "checkout"
 
+    @idempotent  # checklist 2027-01-02: one checkout per Idempotency-Key
     def post(self, request):
         payment = (
             Payment.objects.for_tenant(request.tenant)

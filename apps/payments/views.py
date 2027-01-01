@@ -13,6 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.accounts.permissions import HasGymRole, IsResourceOwner
+from apps.core.idempotency import idempotent
 from apps.core.permissions import IsTenantScoped
 from apps.memberships.models import (
     Payment,
@@ -127,7 +128,12 @@ class PaymentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(gym=self.request.tenant)
 
+    @idempotent  # checklist 2027-01-02: a repeated POST with the same Idempotency-Key makes one bill
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
+
     @action(detail=False, methods=["post"], url_path="record")
+    @idempotent  # a double tap or a retry records the money once
     def record(self, request):
         """
         POST /api/v1/payments/record/ — front desk records money received
@@ -260,6 +266,10 @@ class TransactionViewSet(viewsets.ModelViewSet):
             IsTenantScoped(),
             HasGymRole(*DESTRUCTIVE_ROLES)(),
         ]
+
+    @idempotent  # checklist 2027-01-02: the same money is never recorded twice
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         transaction_type = serializer.validated_data[
