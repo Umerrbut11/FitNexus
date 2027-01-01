@@ -72,6 +72,7 @@
     }
 
     function payButtons(payment) {
+        if (window.FitNexus.features.online_payments === false) return '<span class="text-muted small">Pay at the front desk</span>';
         if (Number(payment.outstanding) <= 0 || payment.currency !== "PKR" || !state.methods.length) return '<span class="text-muted small">—</span>';
         return state.methods.map((m) =>
             `<button class="btn btn-sm ${m.method_type === "jazzcash" ? "btn-danger" : "btn-success"} ms-1" data-pay="${escapeHtml(payment.id)}" data-method="${escapeHtml(m.id)}">${escapeHtml(m.display_name)}</button>`
@@ -145,6 +146,7 @@
         try {
             const response = await apiFetch(CHECKOUT_API, {
                 method: "POST",
+                headers: { "Idempotency-Key": window.FitNexus.util.newIdempotencyKey() },
                 body: JSON.stringify({ payment_id: paymentId, payment_method_id: methodId }),
             });
             if (!response.ok) throw new Error(await errorText(response, `Could not start the payment (HTTP ${response.status}).`));
@@ -219,6 +221,8 @@
         }
     }
 
+    let recordKey = null;
+
     async function openRecordForm() {
         try {
             const [all, plans] = await Promise.all([
@@ -236,6 +240,7 @@
             .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.member_name)} — ${escapeHtml(m.plan_name)} (${escapeHtml(m.status)})</option>`)
             .join("");
         $("recordOwed").textContent = "";
+        recordKey = window.FitNexus.util.newIdempotencyKey(); // the same key if "Save" is pressed again
         $("recordPaymentForm").hidden = false;
         $("recordMembership").focus();
     }
@@ -245,7 +250,11 @@
         const form = $("recordPaymentForm");
         if (!form.reportValidity()) return;
         const body = window.FitNexus.util.formValues(form);
-        const response = await apiFetch("/api/v1/payments/record/", { method: "POST", body: JSON.stringify(body) });
+        const response = await apiFetch("/api/v1/payments/record/", {
+            method: "POST",
+            body: JSON.stringify(body),
+            headers: { "Idempotency-Key": recordKey },
+        });
         if (!response.ok) {
             setStatus("", (await errorText(response, "Could not save the payment.")).replace(/^amount: /, ""));
             return;

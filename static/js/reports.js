@@ -31,8 +31,16 @@
         return items.map((i) => {
             const v = Number(value(i)) || 0;
             const width = max ? Math.min(100, (v / max) * 100) : 0;
-            return `<div class="bar-row"><span class="text-truncate">${util.escapeHtml(label(i))}</span><div class="bar-track"><div class="bar-fill" style="width:${width.toFixed(1)}%"></div></div><span class="text-end">${util.escapeHtml(format(v))}</span></div>`;
+            return `<div class="bar-row"><span class="text-truncate">${util.escapeHtml(label(i))}</span><div class="bar-track"><div class="bar-fill" data-width="${width.toFixed(1)}"></div></div><span class="text-end">${util.escapeHtml(format(v))}</span></div>`;
         }).join("");
+    }
+
+    // The bar widths are set from data-width after the HTML is in the page: a style="" attribute
+    // inside HTML text is blocked by the Content-Security-Policy, a style set from script is not.
+    function sizeBars(root) {
+        root.querySelectorAll(".bar-fill[data-width]").forEach((el) => {
+            el.style.width = `${Number(el.dataset.width) || 0}%`;
+        });
     }
 
     // Which analytics each role may read (mirrors apps/analytics/views.py), so
@@ -75,23 +83,23 @@
         util.toggle($("kpis"), cards.length > 0);
 
         util.toggle($("popularClassesCard"), !!classes);
-        if (classes) $("popularClasses").innerHTML = bars(classes.data.most_popular_classes, (c) => c.class_type_name, (c) => c.utilization_percent, 100, pct);
+        if (classes) $("popularClasses").innerHTML = bars(classes.data.most_popular_classes, (c) => c.class_type_name, (c) => c.utilization_percent, 100, pct); sizeBars($("popularClasses"));
         util.toggle($("planMixCard"), !!members);
         if (members) {
             const dist = members.data.plan_distribution;
             const max = Math.max(1, ...dist.map((p) => p.count));
-            $("planMix").innerHTML = bars(dist, (p) => p.plan_name, (p) => p.count, max, String);
+            $("planMix").innerHTML = bars(dist, (p) => p.plan_name, (p) => p.count, max, String); sizeBars($("planMix"));
         }
         util.toggle($("activeMembersCard"), !!attendance);
         if (attendance) {
             const top = attendance.data.most_active_members;
             const max = Math.max(1, ...top.map((m) => m.check_in_count));
-            $("activeMembers").innerHTML = bars(top, (m) => m.user_name, (m) => m.check_in_count, max, (v) => `${v}×`);
+            $("activeMembers").innerHTML = bars(top, (m) => m.user_name, (m) => m.check_in_count, max, (v) => `${v}×`); sizeBars($("activeMembers"));
         }
         util.toggle($("trainersCard"), !!trainers);
         if (trainers) {
             const list = trainers.data.trainers;
-            $("trainerStats").innerHTML = bars(list, (t) => `${t.trainer_name} · ${t.sessions_conducted} sessions`, (t) => t.utilization_percent, 100, pct);
+            $("trainerStats").innerHTML = bars(list, (t) => `${t.trainer_name} · ${t.sessions_conducted} sessions`, (t) => t.utilization_percent, 100, pct); sizeBars($("trainerStats"));
         }
     }
 

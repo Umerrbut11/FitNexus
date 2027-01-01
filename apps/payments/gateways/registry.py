@@ -1,7 +1,8 @@
 """Which gateway handles which PaymentMethod type."""
 
 from apps.memberships.models import PaymentMethod
-from apps.payments.gateways.base import GatewayError
+from apps.core.features import features
+from apps.payments.gateways.base import GatewayError, GatewayUnavailableError
 from apps.payments.gateways.easypaisa import EasypaisaGateway
 from apps.payments.gateways.jazzcash import JazzCashGateway
 from apps.payments.gateways.manual import ManualGateway
@@ -30,7 +31,9 @@ def get_gateway(method_type: str):
 
 
 def get_online_gateway(method_type: str):
-    """Gateway used for online checkout; raises if the type has none."""
+    """Gateway used for online checkout; raises if the type has none or online payments are off."""
+    if not features()["online_payments"]:  # feature flag FEATURE_ONLINE_PAYMENTS
+        raise GatewayUnavailableError("Online payments are switched off. Please pay at the front desk.")
     try:
         return _ONLINE[method_type]()
     except KeyError as exc:

@@ -75,7 +75,7 @@
                             <tr><th>When</th><th>Gateway</th><th>Reference</th><th>Amount</th><th>Status</th><th class="text-end" id="checkoutActionHead">Action</th></tr>
                         </thead>
                         <tbody id="checkoutsTableBody">
-                            <tr><td colspan="6" class="text-center text-muted py-4">Loading…</td></tr>
+                            {% include "core/_skeleton_rows.html" with cols=6 %}
                         </tbody>
                     </table>
                 </div>

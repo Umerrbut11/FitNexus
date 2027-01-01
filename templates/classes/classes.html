@@ -98,7 +98,7 @@
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>Class</th><th>Every</th><th>Time</th><th>Instructor</th><th>From</th><th>Until</th><th>Status</th><th class="text-end">Action</th></tr></thead>
-            <tbody id="schedulesBody"><tr><td colspan="8" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            <tbody id="schedulesBody">{% include "core/_skeleton_rows.html" with cols=8 %}</tbody>
         </table>
     </div>
 </div>
@@ -108,7 +108,7 @@
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>Name</th><th>Length</th><th>Default capacity</th><th>Status</th></tr></thead>
-            <tbody id="typesBody"><tr><td colspan="4" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            <tbody id="typesBody">{% include "core/_skeleton_rows.html" with cols=4 %}</tbody>
         </table>
     </div>
 </div>

@@ -73,7 +73,11 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 # ---------------------------------------------------------------------------
 
 MIDDLEWARE = [
+    # Checklist 2027-01-02: request ID + one JSON log line per request (first, so it times
+    # everything), and the Content-Security-Policy header.
+    "apps.core.observability.RequestLogMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -105,6 +109,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.features.features_context",
             ],
         },
     },
@@ -129,6 +134,16 @@ DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 # default User — switching this after the first migration is a
 # painful, sometimes destructive, data migration.
 AUTH_USER_MODEL = "accounts.User"
+
+# Checklist 2027-01-02: Argon2id (memory-hard, the OWASP first choice) for every new or changed
+# password. The other hashers stay listed so existing PBKDF2 hashes still log in; Django re-hashes
+# them with Argon2id at the next successful login, so nobody has to reset a password.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -283,6 +298,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
+        # one JSON object per line with the request ID (apps/core/observability.py)
+        "json": {"()": "apps.core.observability.JsonFormatter"},
         "verbose": {
             "format": "[{asctime}] {levelname} {name} {module}.{funcName}:{lineno} — {message}",
             "style": "{",
@@ -295,14 +312,14 @@ LOGGING = {
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
-            "formatter": "verbose",
+            "formatter": env("DJANGO_LOG_FORMAT", default="json"),
         },
         "file": {
             "class": "logging.handlers.RotatingFileHandler",
             "filename": BASE_DIR / "logs" / "fitnexus.log",
             "maxBytes": 1024 * 1024 * 10,  # 10 MB
             "backupCount": 5,
-            "formatter": "verbose",
+            "formatter": "json",
         },
     },
     "root": {
@@ -325,8 +342,20 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # one JSON line per request (apps/core/observability.py), read by scripts/latency_report.py
+        "apps.requests": {
+            "handlers": ["console", "file"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
+# ---------------------------------------------------------------------------
+# Feature flags (apps/core/features.py, checklist 2027-01-02)
+# ---------------------------------------------------------------------------
+FEATURE_ONLINE_PAYMENTS = env.bool("FEATURE_ONLINE_PAYMENTS", default=True)
+FEATURE_GYM_SIGNUP = env.bool("FEATURE_GYM_SIGNUP", default=True)
+
 # ---------------------------------------------------------------------------
 # Payment gateways (JazzCash, Easypaisa) — credentials only from the environment
 # ---------------------------------------------------------------------------

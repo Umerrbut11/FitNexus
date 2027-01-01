@@ -28,6 +28,8 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # django-debug-toolbar style verbosity without adding the dependency yet;
 # console logging is bumped to DEBUG for local iteration.
 LOGGING["loggers"]["apps"]["level"] = "DEBUG"  # noqa: F405
+# runserver already prints each request: the JSON request lines go to logs/fitnexus.log only
+LOGGING["loggers"]["apps.requests"]["handlers"] = ["file"]  # noqa: F405
 
 INTERNAL_IPS = ["127.0.0.1"]
 # ---------------------------------------------------------------------------

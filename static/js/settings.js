@@ -82,6 +82,20 @@
         loadMethods();
     });
 
+    // Built-in error tracking (owner only): GET /api/v1/errors/.
+    async function loadErrors() {
+        util.toggle($("errorsCard"), true);
+        const response = await api.fetch("/api/v1/errors/");
+        if (!response.ok) { util.rows($("errorsBody"), [], () => "", 5, "Could not load the errors."); return; }
+        const items = (await response.json()).results;
+        util.rows($("errorsBody"), items, (e) => `<tr>
+            <td>${util.escapeHtml(e.error_type)}<div class="small text-muted">${e.source === "task" ? "Background job" : "Page or API"}</div></td>
+            <td><code>${util.escapeHtml(e.route)}</code><div class="small text-muted"><code>${util.escapeHtml(e.location)}</code></div></td>
+            <td class="text-end">${util.escapeHtml(String(e.count))}</td>
+            <td>${util.escapeHtml(util.dateTime(e.last_seen))}</td>
+            <td><code>${util.escapeHtml(e.last_request_id || "—")}</code></td></tr>`, 5, "No errors recorded.");
+    }
+
     document.addEventListener("DOMContentLoaded", async () => {
         if (!(await window.FitNexus.ready)) return;
         role = await auth.resolveRole();
@@ -93,7 +107,7 @@
             return;
         }
         try {
-            await Promise.all([loadGym(), loadMethods()]);
+            await Promise.all([loadGym(), loadMethods(), role === "owner" ? loadErrors() : null]);
         } catch (e) {
             error(e.message);
         }

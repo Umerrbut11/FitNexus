@@ -269,3 +269,59 @@ class UUIDPrimaryKeyModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+class IdempotencyKey(models.Model):
+    """
+    Checklist 2027-01-02: a POST that moves money (record a payment, a transaction, start an
+    online checkout) sent twice with the same `Idempotency-Key` header is done once; the second
+    time the stored answer is sent back. See apps/core/idempotency.py.
+
+    One row per (gym, user, key). `request_hash` covers the method, path and body, so the same
+    key with other data is refused. The row is written in the request's own transaction
+    (ATOMIC_REQUESTS), so a request that fails leaves no key behind and can be sent again.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    gym = models.ForeignKey("tenants.Gym", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=100)
+    request_hash = models.CharField(max_length=64)
+    status_code = models.PositiveSmallIntegerField()
+    response = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["gym", "user", "key"], name="uniq_idempotency_key_per_user"),
+        ]
+
+
+class ErrorEvent(models.Model):
+    """
+    Built-in error tracking (checklist 2027-01-02): one row per kind of crash per gym, counted.
+    Only the error type, the URL pattern or task name, and the innermost line of our own code are
+    kept, never the message, the request body or member data. Nothing is sent to an outside
+    service. Errors without a gym (before sign-in, scheduled jobs) have gym = NULL and are seen by
+    Django admins only. See apps/core/error_log.py.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    gym = models.ForeignKey("tenants.Gym", on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    fingerprint = models.CharField(max_length=64)
+    source = models.CharField(max_length=10, choices=[("web", "web"), ("task", "task")])
+    error_type = models.CharField(max_length=100)
+    location = models.CharField(max_length=200)
+    route = models.CharField(max_length=200)
+    count = models.PositiveIntegerField(default=1)
+    first_seen = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(auto_now_add=True, db_index=True)
+    last_request_id = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["gym", "fingerprint"], name="uniq_error_per_gym"),
+            models.UniqueConstraint(
+                fields=["fingerprint"], condition=models.Q(gym__isnull=True), name="uniq_error_without_gym"
+            ),
+        ]

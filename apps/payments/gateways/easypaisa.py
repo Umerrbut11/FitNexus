@@ -44,6 +44,8 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from django.conf import settings
 from django.utils import timezone
 
+from apps.core.circuit import CircuitOpenError, easypaisa_inquiry
+
 from .base import (
     CheckoutRedirect,
     GatewayError,
@@ -159,12 +161,20 @@ class EasypaisaGateway(PaymentGateway):
             method="POST",
             headers={"Content-Type": "application/json", "Credentials": credentials},
         )
+        # Circuit breaker (checklist 2027-01-02): after 3 failures in a row, don't wait 15 s each
+        # time for 2 minutes; the payment just stays pending and is asked about again later.
+        try:
+            easypaisa_inquiry.check()
+        except CircuitOpenError as exc:
+            raise GatewayError(f"Easypaisa status inquiry paused: {exc}") from exc
         try:
             with urllib.request.urlopen(request, timeout=15) as response:  # nosec B310 - https only, checked above
                 data = json.loads(response.read().decode() or "{}")
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            easypaisa_inquiry.failure()
             logger.warning("Easypaisa inquiry failed for %s: %s", reference, type(exc).__name__)
             raise GatewayError("Easypaisa status inquiry failed.") from exc
+        easypaisa_inquiry.success()
         return self.parse_inquiry(reference, data)
 
     @staticmethod

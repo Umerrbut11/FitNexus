@@ -47,3 +47,6 @@ pen_env.json
 .coverage
 .coverage.*
 htmlcov/
+
+# daily database backups (scripts/backup_db.py): members' personal data, never committed
+backups/

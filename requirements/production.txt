@@ -1,7 +1,10 @@
 -r base.txt
 
-# --- Observability -------------------------------------------------------
-sentry-sdk==2.19.0
+# Error tracking is built in (apps/core/error_log.py, nothing sent outside); the unused
+# sentry-sdk pin was removed 2027-01-02.
 
 # --- WSGI hardening -------------------------------------------------------
 whitenoise==6.8.2
+# WhiteNoise writes a .br copy of every static file next to the .gz when Brotli is installed,
+# and sends it to browsers that accept it (about 15-20 % smaller CSS/JS). Checklist 2027-01-02.
+Brotli==1.2.1
