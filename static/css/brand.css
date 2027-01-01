@@ -1,0 +1,177 @@
+/*
+ * FitNexus brand (2027-01-02). Loaded right after Bootstrap, before base.css and ui.css.
+ *
+ *   Rubber  #15171c  the gym floor: text, sidebar, primary buttons
+ *   Chalk   #f3f4f1  the page
+ *   Plate   #f2b705  the 15 kg competition plate: the mark, focus ring, one accent per screen
+ *   Iron    #5b6270  secondary text
+ *
+ * Type: Barlow for the interface, Barlow Condensed for headings and the wordmark (the narrow,
+ * upright letters of gym signage and scoreboards). Both self-hosted: no font request leaves the
+ * site (CSP font-src 'self'). Contrast: every text pair here is at least 4.5:1 (checked in
+ * apps/core/test_brand.py), charts at least 3:1.
+ */
+
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("../vendor/fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("../vendor/fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("../vendor/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url("../vendor/fonts/barlow-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../vendor/fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("../vendor/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("../vendor/fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+
+:root {
+    --fn-rubber: #15171c;
+    --fn-chalk: #f3f4f1;
+    --fn-plate: #f2b705;
+    --fn-plate-strong: #d9a300;
+    --fn-plate-text: #7a5c00; /* the plate tone where it is text on a light background */
+    --fn-iron: #5b6270;
+    --fn-font: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --fn-font-head: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+
+    /* Bootstrap reads these */
+    --bs-body-font-family: var(--fn-font);
+    --bs-body-font-size: 1rem;
+    --bs-body-color: var(--fn-rubber);
+    --bs-body-bg: var(--fn-chalk);
+    --bs-secondary-color: var(--fn-iron);
+    --bs-link-color: var(--fn-plate-text);
+    --bs-link-color-rgb: 122, 92, 0;
+    --bs-link-hover-color: var(--fn-rubber);
+    --bs-link-hover-color-rgb: 21, 23, 28;
+    --bs-focus-ring-color: rgba(242, 183, 5, .55);
+    --bs-border-radius: .5rem;
+}
+
+[data-bs-theme="dark"] {
+    --fn-plate-text: #f2b705;
+    --bs-body-color: #eceae4;
+    --bs-secondary-color: #9aa1ad;
+    --bs-link-color: #f2b705;
+    --bs-link-color-rgb: 242, 183, 5;
+    --bs-link-hover-color: #ffffff;
+    --bs-link-hover-color-rgb: 255, 255, 255;
+}
+
+body { font-family: var(--fn-font); }
+
+h1, h2, h3, .h1, .h2, .h3, .content-header h1, .section-title, .kpi-value {
+    font-family: var(--fn-font-head);
+    letter-spacing: .005em;
+}
+h1, .h1, .content-header h1 { font-weight: 700; }
+h2, .h2, h3, .h3, .section-title { font-weight: 600; }
+
+/* Focus: the plate colour, thick enough to see on rubber and on chalk */
+:focus-visible { outline: 3px solid var(--fn-plate); outline-offset: 2px; }
+.btn:focus-visible, .form-control:focus, .form-select:focus {
+    border-color: var(--fn-plate-strong);
+    box-shadow: 0 0 0 .22rem var(--bs-focus-ring-color);
+}
+
+/* Primary actions are rubber black (white text, 17.9:1); hover shows the plate edge */
+.btn-dark {
+    --bs-btn-bg: var(--fn-rubber);
+    --bs-btn-border-color: var(--fn-rubber);
+    --bs-btn-hover-bg: #23262e;
+    --bs-btn-hover-border-color: var(--fn-plate);
+    --bs-btn-active-bg: #000;
+    --bs-btn-active-border-color: var(--fn-plate);
+    font-weight: 600;
+}
+[data-bs-theme="dark"] .btn-dark {
+    --bs-btn-bg: var(--fn-plate);
+    --bs-btn-border-color: var(--fn-plate);
+    --bs-btn-color: var(--fn-rubber);
+    --bs-btn-hover-bg: #ffc61a;
+    --bs-btn-hover-border-color: #ffc61a;
+    --bs-btn-hover-color: var(--fn-rubber);
+    --bs-btn-active-bg: var(--fn-plate-strong);
+    --bs-btn-active-color: var(--fn-rubber);
+}
+.form-check-input:checked { background-color: var(--fn-rubber); border-color: var(--fn-rubber); }
+[data-bs-theme="dark"] .form-check-input:checked { background-color: var(--fn-plate); border-color: var(--fn-plate); }
+
+/* ---------- logo ---------- */
+.fn-mark { flex: 0 0 auto; display: block; }
+.fn-mark-plate { fill: var(--fn-plate); stroke: var(--fn-plate); stroke-width: 3; stroke-linejoin: round; }
+.fn-mark-iron { fill: var(--fn-rubber); }
+.fn-mark-ridge { stroke: var(--fn-plate); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+
+.fn-logo { display: inline-flex; align-items: center; gap: .6rem; line-height: 1; }
+.fn-logo-word {
+    font-family: var(--fn-font-head);
+    font-weight: 800;
+    font-size: 1.5rem;
+    letter-spacing: .01em;
+}
+.fn-logo-fit { color: var(--fn-rubber); }
+.fn-logo-nexus { color: var(--fn-plate-text); font-weight: 700; }
+[data-bs-theme="dark"] .fn-logo-fit,
+.fn-logo.on-dark .fn-logo-fit { color: #ffffff; }
+[data-bs-theme="dark"] .fn-logo-nexus,
+.fn-logo.on-dark .fn-logo-nexus { color: var(--fn-plate); }
+
+.fn-tagline { display: block; font-size: .78rem; color: var(--bs-secondary-color); margin-top: .25rem; letter-spacing: .01em; }
+.on-dark .fn-tagline, .sidebar-brand .fn-tagline { color: #a9adb6; }
+
+/* ---------- welcome page (/) ---------- */
+.fn-welcome { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--fn-chalk); }
+.fn-welcome-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem clamp(1rem, 4vw, 3rem); }
+.fn-welcome-top .btn { white-space: nowrap; }
+.fn-welcome-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: center;
+    padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 5vw, 4rem);
+    max-width: 1180px;
+    margin: 0 auto;
+    width: 100%;
+}
+.fn-welcome-hero h1 {
+    font-size: clamp(2.6rem, 2rem + 3vw, 4.6rem);
+    line-height: .98;
+    font-weight: 800;
+    margin: 0 0 1.1rem;
+    max-width: 14ch;
+}
+.fn-welcome-hero .lead { font-size: 1.15rem; color: var(--fn-iron); max-width: 46ch; margin-bottom: 1.8rem; }
+.fn-welcome-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.fn-btn-plate {
+    --bs-btn-bg: var(--fn-plate);
+    --bs-btn-border-color: var(--fn-plate);
+    --bs-btn-color: var(--fn-rubber);
+    --bs-btn-hover-bg: #ffc61a;
+    --bs-btn-hover-border-color: #ffc61a;
+    --bs-btn-hover-color: var(--fn-rubber);
+    --bs-btn-active-bg: var(--fn-plate-strong);
+    --bs-btn-active-color: var(--fn-rubber);
+    font-weight: 700;
+}
+/* The one bold thing: a rack of hex plates, each a real part of the product */
+.fn-rack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.fn-rack-item {
+    background: var(--fn-rubber);
+    color: #e7e5df;
+    border-radius: .9rem;
+    padding: 1.1rem 1.15rem 1.2rem 1.5rem;
+    --plate: var(--fn-plate);
+    box-shadow: inset 6px 0 0 var(--plate); /* the colour of a competition plate: 15, 20, 10, 25 kg */
+}
+.fn-rack-item:nth-child(2) { --plate: #3b6fd8; }
+.fn-rack-item:nth-child(3) { --plate: #2f9e5b; }
+.fn-rack-item:nth-child(4) { --plate: #d6453d; }
+.fn-rack-item strong { display: block; font-family: var(--fn-font-head); font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: .2rem; }
+.fn-rack-item span { font-size: .93rem; color: #b9bcc4; }
+.fn-welcome-foot { padding: 1.25rem clamp(1rem, 4vw, 3rem); color: var(--fn-iron); font-size: .85rem; }
+@media (max-width: 860px) {
+    .fn-welcome-hero { grid-template-columns: 1fr; }
+    .fn-rack { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+    .fn-rack { grid-template-columns: 1fr; }
+}
+[data-bs-theme="dark"] .fn-welcome { background: #0f1115; }
+[data-bs-theme="dark"] .fn-rack-item { background: #171a21; }

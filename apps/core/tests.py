@@ -18,7 +18,14 @@ class TenantEchoView(APIView):
         return Response({"tenant_id": str(request.tenant.pk)})
 
 
-@override_settings(ALLOWED_HOSTS=["testserver", ".testserver"])
+@override_settings(
+    ALLOWED_HOSTS=["testserver", ".testserver"],
+    # "/" is now the welcome page (brand 2027-01-02): render it without a collected static manifest
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    },
+)
 class TenantMiddlewareTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()

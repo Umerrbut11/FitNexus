@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}FitNexus | Gym management{% endblock %}
+{% block body_class %}fn-welcome-body{% endblock %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_class %}{% endblock %}
+{% block content %}
+<div class="fn-welcome">
+    <header class="fn-welcome-top">
+        <a href="{% url 'home' %}" class="text-decoration-none" aria-label="FitNexus home">{% include "core/_logo.html" with size=38 %}</a>
+        <a class="btn btn-outline-dark" href="{% url 'web-login' %}">Sign in</a>
+    </header>
+
+    <section class="fn-welcome-hero" aria-labelledby="welcomeTitle">
+        <div>
+            <h1 id="welcomeTitle">Run your gym from one screen.</h1>
+            <p class="lead">Members, plans, class bookings, check-ins, trainers and payments by cash, bank transfer,
+                JazzCash or Easypaisa. Every gym sees only its own data.</p>
+            <div class="fn-welcome-actions">
+                {% if features.gym_signup %}
+                <a class="btn btn-lg fn-btn-plate" href="{% url 'web-signup' %}">Create your gym</a>
+                {% endif %}
+                <a class="btn btn-lg btn-dark" href="{% url 'web-login' %}">Sign in</a>
+            </div>
+        </div>
+        <ul class="fn-rack list-unstyled mb-0" aria-label="What FitNexus does">
+            <li class="fn-rack-item"><strong>Members and plans</strong><span>Renewals, overdue bills and whose membership ends this week.</span></li>
+            <li class="fn-rack-item"><strong>Classes and bookings</strong><span>Timetables, places left and each trainer's sessions.</span></li>
+            <li class="fn-rack-item"><strong>Check-ins</strong><span>The front desk finds a member by name and checks them in.</span></li>
+            <li class="fn-rack-item"><strong>Payments</strong><span>Cash, bank transfer, JazzCash and Easypaisa in one list.</span></li>
+        </ul>
+    </section>
+
+    <footer class="fn-welcome-foot">FitNexus, gym management software. <a href="{% url 'health-check' %}">Service status</a></footer>
+</div>
+{% endblock %}

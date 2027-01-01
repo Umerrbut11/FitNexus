@@ -10,6 +10,7 @@ The server-rendered web application is kept separate from the API:
 from django.conf import settings
 from django.contrib import admin
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.urls import include, path
 
 from drf_spectacular.views import (
@@ -60,14 +61,8 @@ def health_check(request):
 
 
 def home(request):
-    """Root endpoint for quick project verification."""
-    return JsonResponse(
-        {
-            "project": "FitNexus",
-            "message": "API is running",
-            "version": "v1",
-        }
-    )
+    """The welcome page (brand 2027-01-02). Service status stays at /health/."""
+    return render(request, "core/welcome.html")
 
 
 # Version 1 API routes
@@ -149,7 +144,7 @@ api_v1_patterns = [
 
 
 urlpatterns = [
-    # Existing API verification endpoint remains unchanged.
+    # Welcome page (was a JSON "API is running" answer; /health/ still says the service is up).
     path(
         "",
         home,

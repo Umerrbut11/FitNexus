@@ -1,0 +1,5 @@
+{% comment %} Mark + word: "Fit" in the text colour, "Nexus" in the brand's plate tone. Same pattern as AquaMind and QuoteForge. {% endcomment %}
+<span class="fn-logo{% if extra_class %} {{ extra_class }}{% endif %}">
+    {% include "core/_logo_mark.html" with size=size %}
+    <span class="fn-logo-word"><span class="fn-logo-fit">Fit</span><span class="fn-logo-nexus">Nexus</span></span>
+</span>
