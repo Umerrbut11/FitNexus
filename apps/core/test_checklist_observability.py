@@ -41,6 +41,17 @@ class RequestLogTests(TestCase):
             self.client.get("/api/v1/members/00000000-0000-0000-0000-000000000000/")
         self.assertNotIn("00000000-0000", logs.records[-1].route)
 
+    def test_secrets_inside_messages_and_traces_are_redacted(self):
+        try:
+            raise RuntimeError("login failed password=hunter2 for postgres://u:pw123@db/x")
+        except RuntimeError:
+            import sys
+
+            record = logging.makeLogRecord({"msg": "token: abc.def", "levelname": "ERROR", "exc_info": sys.exc_info()})
+        line = JsonFormatter().format(record)
+        for secret in ("hunter2", "pw123", "abc.def"):
+            self.assertNotIn(secret, line)
+
     def test_json_formatter_writes_one_object_and_redacts_secrets(self):
         record = logging.makeLogRecord({"msg": "login", "levelname": "INFO", "password": "hunter2", "gym": "g1"})
         line = json.loads(JsonFormatter().format(record))

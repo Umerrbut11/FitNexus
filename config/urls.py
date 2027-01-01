@@ -25,6 +25,7 @@ from apps.accounts.password_reset import (
 )
 from apps.accounts.web_views import LoginPageView, SignupPageView
 from apps.core.admin_guard import install as install_admin_guard
+from apps.core.error_views import ErrorEventsView
 from apps.core.views import (
     app_shell,
     attendance_page,
@@ -80,6 +81,9 @@ api_v1_patterns = [
         SpectacularSwaggerView.as_view(url_name="v1:schema"),
         name="docs",
     ),
+
+    # Built-in error tracking (owner only, checklist 2027-01-02).
+    path("errors/", ErrorEventsView.as_view(), name="error-events"),
 
     # Authentication API remains unchanged.
     path(
