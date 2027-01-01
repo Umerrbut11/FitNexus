@@ -130,6 +130,16 @@ DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
 # painful, sometimes destructive, data migration.
 AUTH_USER_MODEL = "accounts.User"
 
+# Checklist 2027-01-02: Argon2id (memory-hard, the OWASP first choice) for every new or changed
+# password. The other hashers stay listed so existing PBKDF2 hashes still log in; Django re-hashes
+# them with Argon2id at the next successful login, so nobody has to reset a password.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
