@@ -1,4 +1,4 @@
-"""How fast is the API? p50 / p95 / p99 response time per route, from the JSON request log.
+r"""How fast is the API? p50 / p95 / p99 response time per route, from the JSON request log.
 
 FitNexus writes one JSON line per request (apps/core/observability.py: method, route, status,
 ms) to logs/fitnexus.log (and the console outside dev). Then:
