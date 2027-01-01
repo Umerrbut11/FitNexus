@@ -293,3 +293,22 @@ th.is-sortable:hover { color: var(--fn-text) !important; }
 .narrow-36 { max-width: 36rem; }
 .narrow-640 { max-width: 640px; }
 .min-w-12 { min-width: 12rem; }
+
+/* Skeleton loaders (checklist 2027-01-02): shown until the page's script fills the table. The shimmer
+   stops for people who ask for less motion (the reduced-motion rule above). */
+.skeleton {
+    display: block;
+    height: 0.9rem;
+    margin: 0.35rem 0;
+    border-radius: 0.35rem;
+    background: var(--fn-subtle);
+    animation: fn-skeleton 1.4s ease-in-out infinite;
+}
+.skeleton-short { width: 40%; }
+.skeleton-row td { border-bottom: 0; }
+@keyframes fn-skeleton {
+    50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; }
+}

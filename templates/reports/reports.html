@@ -40,7 +40,7 @@
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>Report</th><th>Period</th><th>Status</th><th>Requested</th><th class="text-end">Action</th></tr></thead>
-            <tbody id="reportsBody"><tr><td colspan="5" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            <tbody id="reportsBody">{% include "core/_skeleton_rows.html" with cols=5 %}</tbody>
         </table>
     </div>
 </div>

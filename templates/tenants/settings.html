@@ -55,7 +55,7 @@
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>Name</th><th>Type</th><th>Account details</th><th>Status</th><th class="text-end">Action</th></tr></thead>
-            <tbody id="methodsBody"><tr><td colspan="5" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            <tbody id="methodsBody">{% include "core/_skeleton_rows.html" with cols=5 %}</tbody>
         </table>
     </div>
     <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle"></i> Paying <strong>online</strong> with JazzCash or Easypaisa
@@ -70,7 +70,7 @@
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead><tr><th>Error</th><th>Where</th><th class="text-end">Times</th><th>Last seen</th><th>Request ID</th></tr></thead>
-            <tbody id="errorsBody"><tr><td colspan="5" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+            <tbody id="errorsBody">{% include "core/_skeleton_rows.html" with cols=5 %}</tbody>
         </table>
     </div>
 </div>
