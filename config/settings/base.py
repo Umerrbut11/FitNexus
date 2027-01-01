@@ -73,7 +73,11 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 # ---------------------------------------------------------------------------
 
 MIDDLEWARE = [
+    # Checklist 2027-01-02: request ID + one JSON log line per request (first, so it times
+    # everything), and the Content-Security-Policy header.
+    "apps.core.observability.RequestLogMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -293,6 +297,8 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
+        # one JSON object per line with the request ID (apps/core/observability.py)
+        "json": {"()": "apps.core.observability.JsonFormatter"},
         "verbose": {
             "format": "[{asctime}] {levelname} {name} {module}.{funcName}:{lineno} — {message}",
             "style": "{",
@@ -305,14 +311,14 @@ LOGGING = {
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
-            "formatter": "verbose",
+            "formatter": env("DJANGO_LOG_FORMAT", default="json"),
         },
         "file": {
             "class": "logging.handlers.RotatingFileHandler",
             "filename": BASE_DIR / "logs" / "fitnexus.log",
             "maxBytes": 1024 * 1024 * 10,  # 10 MB
             "backupCount": 5,
-            "formatter": "verbose",
+            "formatter": "json",
         },
     },
     "root": {
@@ -331,6 +337,12 @@ LOGGING = {
             "propagate": False,
         },
         "celery": {
+            "handlers": ["console", "file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        # one JSON line per request (apps/core/observability.py), read by scripts/latency_report.py
+        "apps.requests": {
             "handlers": ["console", "file"],
             "level": "INFO",
             "propagate": False,

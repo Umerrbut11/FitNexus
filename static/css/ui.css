@@ -288,3 +288,8 @@ th.is-sortable:hover { color: var(--fn-text) !important; }
     .app-sidebar.is-open { box-shadow: 12px 0 30px rgba(15, 23, 42, .18); }
 }
 @media (max-width: 575.98px) { .peak-row.is-peak .peak-time::after { content: none; } }
+
+/* Widths that were style="" attributes (the Content-Security-Policy blocks inline styles). */
+.narrow-36 { max-width: 36rem; }
+.narrow-640 { max-width: 640px; }
+.min-w-12 { min-width: 12rem; }
