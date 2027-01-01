@@ -18,7 +18,10 @@
         <h1 class="h3 fw-bold mb-1">Create your gym's account</h1>
         <p class="text-secondary">You'll be the owner. You can add your staff and members after this.</p>
         <div id="signupError" class="alert alert-danger d-none" role="alert"></div>
-        <form id="signupForm" novalidate>
+        {% if not features.gym_signup %}
+        <div class="alert alert-secondary" role="status">New gym sign-ups are closed right now. Please check back later.</div>
+        {% endif %}
+        <form id="signupForm" novalidate{% if not features.gym_signup %} hidden{% endif %}>
             <h2 class="h6 text-uppercase text-secondary mt-3">You</h2>
             <div class="row g-3">
                 <div class="col-sm-6"><label class="form-label" for="first_name">First name</label>

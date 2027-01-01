@@ -54,6 +54,7 @@
         };
     </script>
 
+    {{ features|json_script:"fn-features" }}
     <script src="{% static 'js/base.js' %}"></script>
     <script src="{% static 'js/ui.js' %}"></script>
     {% block extra_scripts %}{% endblock %}

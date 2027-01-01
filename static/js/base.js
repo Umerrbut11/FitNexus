@@ -334,6 +334,10 @@
         return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
     }
 
+    // Feature flags from the server (apps/core/features.py); the server enforces them too.
+    const featureTag = document.getElementById("fn-features");
+    window.FitNexus.features = featureTag ? JSON.parse(featureTag.textContent) : {};
+
     window.FitNexus.util = {
         newIdempotencyKey: newIdempotencyKey,
         escapeHtml: escapeHtml, money: money, dateTime: dateTime, date: date, badge: badge, showMessage: showMessage,

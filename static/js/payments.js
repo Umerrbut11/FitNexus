@@ -72,6 +72,7 @@
     }
 
     function payButtons(payment) {
+        if (window.FitNexus.features.online_payments === false) return '<span class="text-muted small">Pay at the front desk</span>';
         if (Number(payment.outstanding) <= 0 || payment.currency !== "PKR" || !state.methods.length) return '<span class="text-muted small">—</span>';
         return state.methods.map((m) =>
             `<button class="btn btn-sm ${m.method_type === "jazzcash" ? "btn-danger" : "btn-success"} ms-1" data-pay="${escapeHtml(payment.id)}" data-method="${escapeHtml(m.id)}">${escapeHtml(m.display_name)}</button>`

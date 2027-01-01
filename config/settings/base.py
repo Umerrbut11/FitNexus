@@ -109,6 +109,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.features.features_context",
             ],
         },
     },
@@ -349,6 +350,12 @@ LOGGING = {
         },
     },
 }
+# ---------------------------------------------------------------------------
+# Feature flags (apps/core/features.py, checklist 2027-01-02)
+# ---------------------------------------------------------------------------
+FEATURE_ONLINE_PAYMENTS = env.bool("FEATURE_ONLINE_PAYMENTS", default=True)
+FEATURE_GYM_SIGNUP = env.bool("FEATURE_GYM_SIGNUP", default=True)
+
 # ---------------------------------------------------------------------------
 # Payment gateways (JazzCash, Easypaisa) — credentials only from the environment
 # ---------------------------------------------------------------------------

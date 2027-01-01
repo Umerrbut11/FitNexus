@@ -23,6 +23,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.accounts.cookie_auth import set_auth_cookies
 from apps.accounts.models import User
 from apps.accounts.web_auth_views import _CsrfProtectedPost
+from apps.core.features import features
 from apps.tenants.models import Gym, subdomain_slug_validator
 from apps.tenants.services import create_gym_with_owner
 
@@ -77,6 +78,8 @@ class SignupView(_CsrfProtectedPost):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        if not features()["gym_signup"]:  # feature flag FEATURE_GYM_SIGNUP
+            return Response({"detail": "New gym sign-ups are closed right now."}, status=status.HTTP_403_FORBIDDEN)
         data = SignupSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
