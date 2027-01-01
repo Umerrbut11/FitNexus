@@ -1,3 +1,5 @@
+<p><img src="static/img/fitnexus-mark.svg" alt="" width="56" height="56"></p>
+
 # FitNexus
 
 Gym and fitness-studio management software where one installation serves many gyms. Built with Django 5.2 and
@@ -8,6 +10,8 @@ trainers, workout plans, notifications, reports and analytics, role-based dashbo
 (cash, bank transfer, and online through **JazzCash** and **Easypaisa**).
 
 **Roles per gym:** owner, manager, front desk, trainer, member. A user can have a different role at each gym.
+
+![Welcome page](docs/screenshots/welcome.png)
 
 ![Owner dashboard](docs/screenshots/dashboard_owner.png)
 
@@ -29,7 +33,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (599 tests)
+- Tests: `python manage.py test` (608 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -49,7 +53,15 @@ Add `--history` to also create about six weeks of past check-ins and paid renewa
   today's classes and a fill-rate ring. Member: days-left ring, upcoming classes and latest updates.
 - **Light and dark mode** (follows the device, with a switch in the top bar), success messages as toasts,
   click any table heading to sort, press `/` to jump to the search box, phone layout.
-- Chart.js is pinned with a Subresource Integrity hash; if it cannot load, the dashboard still shows every number.
+- Bootstrap, the icons, Chart.js and the fonts are served from the app itself (`static/vendor`, the same pinned
+  files as the CDN), so the pages need no outside site; if a chart cannot draw, the dashboard still shows every number.
+
+## Brand
+A rubber hex dumbbell on a plate-yellow hexagon (`templates/core/_logo_mark.html`, `static/img/favicon.svg`);
+"**Fit**Nexus" in Barlow Condensed. Colours from the gym floor: rubber `#15171c`, chalk `#f3f4f1`, the 15 kg
+plate `#f2b705`, iron `#5b6270`; charts follow the competition plates (blue, green, red). All tokens, fonts and the
+welcome page styles are in `static/css/brand.css`; `apps/core/test_brand.py` checks the colours stay readable
+(WCAG AA) and that no page loads files from another site.
 
 ## Reminders and e-mails (scheduled jobs)
 - `python manage.py run_daily_jobs`: marks ended memberships as expired and sends reminders (membership ending in

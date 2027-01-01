@@ -1,11 +1,12 @@
 :root {
-    --fn-sidebar: #111827;
-    --fn-sidebar-hover: #1d2939;
-    --fn-sidebar-active: #243044;
-    --fn-sidebar-text: #e5e7eb;
-    --fn-muted: #64748b;
-    --fn-border: #e2e8f0;
-    --fn-page: #f4f6f9;
+    /* brand 2027-01-02 (brand.css): rubber sidebar, chalk page */
+    --fn-sidebar: #15171c;
+    --fn-sidebar-hover: #22252d;
+    --fn-sidebar-active: #2b2f38;
+    --fn-sidebar-text: #e7e5df;
+    --fn-muted: #5b6270;
+    --fn-border: #dfe1dc;
+    --fn-page: #f3f4f1;
     --fn-card: #ffffff;
 }
 
@@ -15,7 +16,7 @@ body {
 }
 
 body {
-    background-color: #f8f9fa;
+    background-color: var(--fn-page);
 }
 
 .app-shell-body {
@@ -63,7 +64,7 @@ body {
     height: 36px;
     border-radius: 8px;
     background: #fff;
-    color: #111827;
+    color: var(--fn-rubber);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -128,6 +129,7 @@ body {
     background: var(--fn-sidebar-active);
     color: #fff;
     font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--fn-plate); /* brand: the plate edge marks where you are */
 }
 
 .app-content-wrap {
@@ -185,12 +187,12 @@ body {
 
 .tenant-summary strong {
     font-size: 13px;
-    color: #111827;
+    color: var(--fn-rubber);
 }
 
 .tenant-label {
     font-size: 10px;
-    color: #64748b;
+    color: var(--fn-muted);
     letter-spacing: .08em;
 }
 
@@ -244,7 +246,7 @@ body {
 }
 
 .content-eyebrow {
-    color: #64748b;
+    color: var(--fn-muted);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: .08em;
@@ -253,14 +255,14 @@ body {
 }
 
 .content-header h1 {
-    color: #111827;
+    color: var(--fn-rubber);
     font-size: 30px;
     font-weight: 700;
     margin: 0 0 5px;
 }
 
 .content-header p {
-    color: #64748b;
+    color: var(--fn-muted);
     margin: 0;
 }
 
@@ -273,7 +275,7 @@ body {
 }
 
 .module-icon {
-    color: #64748b;
+    color: var(--fn-muted);
     font-size: 16px;
     margin-bottom: 14px;
 }
@@ -284,7 +286,7 @@ body {
 }
 
 .module-value {
-    color: #111827;
+    color: var(--fn-rubber);
     font-size: 28px;
     line-height: 1;
     font-weight: 700;
@@ -292,7 +294,7 @@ body {
 }
 
 .module-description {
-    color: #64748b;
+    color: var(--fn-muted);
     font-size: 12px;
     line-height: 1.5;
 }
@@ -305,7 +307,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: #64748b;
+    color: var(--fn-muted);
     font-size: 12px;
 }
 
@@ -390,16 +392,22 @@ body {
 
 .login-brand {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 30px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-bottom: 28px;
+}
+
+.fn-navbar {
+    background: var(--fn-rubber);
+    border-bottom: 3px solid var(--fn-plate);
 }
 
 .login-brand-mark {
     width: 42px;
     height: 42px;
     border-radius: 10px;
-    background: #111827;
+    background: var(--fn-rubber);
     color: #fff;
     display: inline-flex;
     align-items: center;
@@ -411,11 +419,11 @@ body {
 .login-brand-name {
     font-weight: 800;
     font-size: 18px;
-    color: #111827;
+    color: var(--fn-rubber);
 }
 
 .login-brand-subtitle {
-    color: #64748b;
+    color: var(--fn-muted);
     font-size: 12px;
 }
 
@@ -423,7 +431,7 @@ body {
     margin-top: 22px;
     padding-top: 18px;
     border-top: 1px solid var(--fn-border);
-    color: #64748b;
+    color: var(--fn-muted);
     font-size: 12px;
     line-height: 1.5;
 }

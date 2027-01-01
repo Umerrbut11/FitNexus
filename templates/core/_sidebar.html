@@ -1,10 +1,9 @@
 <aside class="app-sidebar" id="appSidebar" aria-label="Primary navigation">
     <div class="sidebar-brand">
-        <a href="{% url 'app-shell' %}" class="brand-link">
-            <span class="brand-mark">F</span>
+        <a href="{% url 'app-shell' %}" class="brand-link" aria-label="FitNexus dashboard">
             <span>
-                <span class="brand-name">FitNexus</span>
-                <span class="brand-subtitle">Fitness Business Management</span>
+                {% include "core/_logo.html" with size=34 extra_class="on-dark" %}
+                <span class="fn-tagline">Gym management</span>
             </span>
         </a>
     </div>

@@ -3,50 +3,56 @@
  * toasts and sortable tables. Loaded after base.css on every page.
  */
 :root {
-    --fn-accent: #0f766e;
-    --fn-accent-soft: rgba(15, 118, 110, .22);
-    --fn-c2: #6366f1;
-    --fn-c3: #f59e0b;
-    --fn-c4: #ec4899;
-    --fn-c5: #0ea5e9;
+    /* brand 2027-01-02 (brand.css): in light mode the accent is rubber black (iron on a chalk
+       floor, 17.9:1 on white) with a soft plate-yellow tint for areas; dark mode uses the plate
+       yellow itself. Chart series after it follow the competition plates: blue 20 kg, green 10 kg,
+       red 25 kg. */
+    --fn-accent: #15171c;
+    --fn-accent-soft: rgba(242, 183, 5, .38);
+    --fn-on-accent: #ffffff;
+    --fn-c2: #3b6fd8;
+    --fn-c3: #2f9e5b;
+    --fn-c4: #d6453d;
+    --fn-c5: #8b5cf6;
     --fn-c6: #64748b;
     --fn-warn: #d97706;
     --fn-danger: #dc2626;
-    --fn-grid: #eef2f6;
-    --fn-text: #111827;
-    --fn-muted-text: #64748b;
-    --fn-subtle: #f1f5f9;
-    --fn-card-border: #e9edf2;
+    --fn-grid: #e8eae5;
+    --fn-text: #15171c;
+    --fn-muted-text: #5b6270;
+    --fn-subtle: #eceee9;
+    --fn-card-border: #e3e5e0;
     --fn-topbar: #ffffff;
 }
 
 [data-bs-theme="dark"] {
-    --fn-page: #0b1120;
-    --fn-card: #111a2e;
-    --fn-border: #1f2a40;
-    --fn-card-border: #1f2a40;
-    --fn-accent: #2dd4bf;
-    --fn-accent-soft: rgba(45, 212, 191, .25);
-    --fn-c2: #818cf8;
-    --fn-c3: #fbbf24;
-    --fn-c4: #f472b6;
-    --fn-c5: #38bdf8;
+    --fn-page: #0f1115;
+    --fn-card: #171a21;
+    --fn-border: #262a33;
+    --fn-card-border: #262a33;
+    --fn-accent: #f2b705;
+    --fn-accent-soft: rgba(242, 183, 5, .22);
+    --fn-on-accent: #15171c;
+    --fn-c2: #6f97ee;
+    --fn-c3: #4cc07a;
+    --fn-c4: #f0736b;
+    --fn-c5: #a78bfa;
     --fn-c6: #94a3b8;
     --fn-warn: #fbbf24;
     --fn-danger: #f87171;
-    --fn-grid: #1c2740;
-    --fn-text: #e5e7eb;
-    --fn-muted-text: #94a3b8;
-    --fn-subtle: #18233a;
-    --fn-topbar: #0f172a;
-    --fn-sidebar: #070d1a;
-    --fn-sidebar-hover: #121c31;
-    --fn-sidebar-active: #18243d;
-    --bs-body-bg: #0b1120;
-    --bs-body-color: #e5e7eb;
-    --bs-border-color: #1f2a40;
-    --bs-secondary-color: #94a3b8;
-    --bs-tertiary-bg: #18233a;
+    --fn-grid: #22262f;
+    --fn-text: #eceae4;
+    --fn-muted-text: #9aa1ad;
+    --fn-subtle: #1d2129;
+    --fn-topbar: #13161b;
+    --fn-sidebar: #0b0c0f;
+    --fn-sidebar-hover: #1a1d24;
+    --fn-sidebar-active: #22262f;
+    --bs-body-bg: #0f1115;
+    --bs-body-color: #eceae4;
+    --bs-border-color: #262a33;
+    --bs-secondary-color: #9aa1ad;
+    --bs-tertiary-bg: #1d2129;
 }
 
 /* ---------- dark mode: map the fixed light colours in base.css / pages.css ---------- */
@@ -139,7 +145,7 @@ body, .app-shell-body, .login-page { transition: background-color .2s ease, colo
 .panel-link { font-size: 13px; text-decoration: none; color: var(--fn-accent); font-weight: 600; }
 .panel-link:hover { text-decoration: underline; }
 .count-pill { background: var(--fn-danger); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 2px 9px; }
-.count-pill.is-zero { background: var(--fn-accent); }
+.count-pill.is-zero { background: var(--fn-accent); color: var(--fn-on-accent); }
 
 .seg-control { display: inline-flex; background: var(--fn-subtle); border-radius: 9px; padding: 3px; }
 .seg-btn { border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--fn-muted-text); padding: 5px 12px; border-radius: 7px; }
@@ -169,7 +175,7 @@ body, .app-shell-body, .login-page { transition: background-color .2s ease, colo
 .tl-body span { color: var(--fn-muted-text); font-size: 12.5px; }
 .tl-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: var(--fn-subtle); color: var(--fn-muted-text); }
 .tl-item.is-next .tl-body, .tl-item.is-upcoming .tl-body { border-left-color: var(--fn-accent); }
-.tl-item.is-next .tl-tag { background: var(--fn-accent); color: #fff; }
+.tl-item.is-next .tl-tag { background: var(--fn-accent); color: var(--fn-on-accent); }
 [data-bs-theme="dark"] .tl-item.is-next .tl-tag { color: #0b1120; }
 .tl-item.is-live .tl-body { border-left-color: var(--fn-danger); }
 .tl-item.is-live .tl-tag { background: var(--fn-danger); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
@@ -204,7 +210,7 @@ body, .app-shell-body, .login-page { transition: background-color .2s ease, colo
 .leaderboard li:first-child { border-top: 0; }
 .rank { width: 18px; color: var(--fn-muted-text); font-weight: 700; font-size: 13px; text-align: center; }
 .avatar-sm { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--fn-subtle); color: var(--fn-text); }
-.leaderboard li:first-child .avatar-sm { background: var(--fn-accent); color: #fff; }
+.leaderboard li:first-child .avatar-sm { background: var(--fn-accent); color: var(--fn-on-accent); }
 .lb-body { flex: 1; min-width: 0; }
 .lb-body strong { display: block; font-size: 14px; color: var(--fn-text); }
 .lb-track { display: block; height: 6px; background: var(--fn-subtle); border-radius: 999px; margin-top: 5px; overflow: hidden; }

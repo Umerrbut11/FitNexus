@@ -8,11 +8,10 @@
 <div class="login-shell">
     <div class="login-card">
         <div class="login-brand">
-            <div class="login-brand-mark">F</div>
-            <div>
-                <div class="login-brand-name">FitNexus</div>
-                <div class="login-brand-subtitle">Fitness Business Management</div>
-            </div>
+            <a href="{% url 'home' %}" class="text-decoration-none" aria-label="FitNexus home">
+                {% include "core/_logo.html" with size=40 %}
+            </a>
+            <span class="fn-tagline">Run your gym in one place</span>
         </div>
         {% block card %}{% endblock %}
         <div class="login-footer-note"><a href="{% url 'web-login' %}">Back to sign in</a></div>
