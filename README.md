@@ -29,7 +29,7 @@ python manage.py runserver
 ```
 - API docs: http://127.0.0.1:8000/api/v1/docs/
 - Web app: http://127.0.0.1:8000/login/
-- Tests: `python manage.py test` (557 tests)
+- Tests: `python manage.py test` (604 tests)
 
 On localhost there is no gym subdomain, so the login page asks for the gym's ID and the web app sends it as
 `X-Tenant-ID`.
@@ -82,6 +82,21 @@ in development the e-mail is printed in the terminal).
 Login keeps its tokens in HttpOnly cookies (scripts cannot read them). Each page loads its data from the API
 through `FitNexus.api.fetch` in `static/js/base.js`.
 
+## Operations (checklist, 2027-01-02)
+- **Database port 5434, Redis 6380** on this computer (`docker-compose.yml`), so FitNexus, AquaMind and
+  QuoteForge can run at the same time. With `runserver` on Windows use the `127.0.0.1:5434` line in `.env.example`.
+- **Daily backup:** `scripts\backup_db.bat` saves `backups\fitnexus_YYYYMMDD_HHMM.dump` (keeps 14; never committed).
+  ```bat
+  schtasks /Create /TN "FitNexus backup" /SC DAILY /ST 21:30 /TR "\"C:\path\to\FitNexus\scripts\backup_db.bat\""
+  ```
+  Restore: `docker compose exec -T db pg_restore -U fitnexus -d fitnexus --clean --if-exists < backups\fitnexus_....dump`
+- **Slow pages:** every request writes one JSON line with its time to `logs/fitnexus.log`;
+  `python scripts\latency_report.py logs\fitnexus.log` prints p50/p95/p99 per page (`--budget-ms 800` fails when slower).
+  Each answer has an `X-Request-ID` header that finds its log lines.
+- **Errors:** crashes are counted on the server (never sent anywhere) and shown to the owner on Settings → Errors.
+- **Feature flags** in `.env`: `FEATURE_ONLINE_PAYMENTS=false` hides the Pay buttons and refuses online checkout;
+  `FEATURE_GYM_SIGNUP=false` closes the public sign-up page.
+
 ## Project layout
 - `apps/` — one Django app per area (accounts, tenants, memberships, classes, bookings, attendance, trainers,
   workouts, analytics, reports, notifications, payments, dashboard, core)
@@ -91,5 +106,8 @@ through `FitNexus.api.fetch` in `static/js/base.js`.
   older step notes in `docs/dev-notes/`
 
 ## Security notes
-Every tenant-scoped endpoint requires an active role at the resolved gym. Secrets come only from `.env`
+Every tenant-scoped endpoint requires an active role at the resolved gym. Passwords are hashed with Argon2id
+(old hashes upgrade at the next login). A Content-Security-Policy with a per-request nonce blocks injected
+scripts. Payments recorded or started with an `Idempotency-Key` header are done once, even if sent twice.
+Easypaisa's status check pauses for 2 minutes after 3 failures in a row (circuit breaker). Secrets come only from `.env`
 (never committed). See the security review for what was checked and what is still open.
